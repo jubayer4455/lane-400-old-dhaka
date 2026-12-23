@@ -189,7 +189,7 @@ function getActiveObjective() {
   if (!state.darkroomSolved) return { targetId: 'darkroom', label: 'ডার্করুম', text: 'তিনতলা বাড়িতে নীলার কথা শুনে ডার্করুম ছবি ডেভেলপ করো' };
   if (!state.aliKeyGiven) return { targetId: 'ali', label: 'আলী চাচা', text: 'আলী চাচার কাছ থেকে মেইন সুইচ চাবি নাও' };
   if (!state.cctvSolved) return { targetId: 'control_room', label: 'কন্ট্রোল রুম', text: 'ব্রেকার সুইচ ও সিসিটিভি ডিভিআর চালু করো' };
-  return { targetId: 'sohel', label: 'সোহেল / ঘাট / প্রেস', text: 'সিদ্ধান্ত নাও: গোডাউন (সোহেল), চকবাজার প্রেস, নাকি বুড়িগঙ্গা ঘাটের নৌকা!' };
+  return { targetId: 'sohel', label: 'সোহেল / ঘাট / প্রেস', text: 'শেষ সিদ্ধান্ত: গোডাউনে সোহেল, চকবাজার প্রেস, নাকি বুড়িগঙ্গা ঘাট (শর্ত জানতে কথা বলো)!' };
 }
 
 function computeAct() {
@@ -292,6 +292,11 @@ function showNextDialogueNode() {
       btn.className = 'choice-btn' + (c.style ? ` ${c.style}` : '');
       btn.innerHTML = `${c.tag ? `<span class="tag">[${c.tag}]</span>` : ''}${c.label}`;
       btn.addEventListener('click', () => {
+        if (c.locked) {
+          soundEngine.playSFX('switch');
+          toast(c.lockHint || c.label);
+          return;
+        }
         soundEngine.playSFX('switch');
         c.effect?.();
         persistSave();
@@ -690,14 +695,17 @@ function handleInteract(id) {
   } else if (id === 'newspaper') {
     addClue('old_newspaper');
     addItem('torn_newspaper');
-    const canPress = state.darkroomSolved && state.clues.includes('jilapi_receipt');
+    const missingPress = [];
+    if (!state.darkroomSolved) missingPress.push('ডার্করুমের ৩টি ছবি');
+    if (!state.clues.includes('jilapi_receipt')) missingPress.push('জিলাপি স্টলের ঠোঙার রসিদ');
+    const canPress = missingPress.length === 0;
     startDialogue([{
       speaker: 'rafsan', voice: 'rafsan_news_clue',
       text: 'চৌদ্দোই নভেম্বরের পত্রিকা: “পুরান ঢাকার গোডাউনে ভয়াবহ আগুন, ফটোগ্রাফার নিখোঁজ!” ...ওটা তো আমারই নাম!',
       choices: [
         ...(canPress
           ? [{ label: 'সব ছবি ও রসিদ সকালের পত্রিকার প্রেসে ছাপাতে দাও (সোহেলের কাছে না গিয়েই!)', tag: 'Press Ending', style: 'secret', effect: () => showEnding('press_expose') }]
-          : []),
+          : [{ label: `প্রেসে ছাপাতে আরও দরকার: ${missingPress.join(' + ')}`, tag: 'লকড: Press', style: 'locked', locked: true, lockHint: `Press Ending আনলক করতে আগে সংগ্রহ করো: ${missingPress.join(', ')}` }]),
         { label: 'পত্রিকাটা ব্যাগে রাখো', tag: 'Keep' },
       ],
     }]);
@@ -705,19 +713,21 @@ function handleInteract(id) {
     addClue('majhi_testimony');
     addItem('ghat_lantern');
     state.aliTrust = Math.min(100, state.aliTrust + 8);
-    const canBoat =
-      (state.clues.includes('old_newspaper') && state.neelaTrust >= 55) ||
-      state.deductions.includes('ded_river_smuggling');
+    const hasRiverDed = state.deductions.includes('ded_river_smuggling');
+    const missingBoat = [];
+    if (!state.clues.includes('old_newspaper')) missingBoat.push('চকবাজারের পুরোনো পত্রিকা');
+    if (state.neelaTrust < 55) missingBoat.push(`নীলার আস্থা ৫৫% (এখন ${toBn(state.neelaTrust)}%)`);
+    const canBoat = missingBoat.length === 0 || hasRiverDed;
     startDialogue([{
       speaker: 'majhi', voice: 'majhi_ghat_01',
       text: 'ওই রাতে নৌকা ভইরা ড্রামগুলা সোহেলই আনছিলো, বাপ। বুড়িগঙ্গার পানি সবই দেখছে... আমি ভয়ে কাউরে কই নাই।',
       choices: [
-        ...(state.deductions.includes('ded_river_smuggling')
+        ...(hasRiverDed
           ? [{ label: '[Deduction] জিলাপির ঠোঙার রসিদ ও তোমার সাক্ষ্যেই পুরো চোরাচালান রুট ফাঁস!', tag: 'Boat Escape', style: 'secret', effect: () => { state.neelaTrust = Math.min(100, state.neelaTrust + 15); showEnding('boat_escape'); } }]
           : []),
         ...(canBoat
           ? [{ label: 'নীলাকে নিয়ে রহমত মাঝির নৌকায় বুড়িগঙ্গার ওপারে পালিয়ে যাও!', tag: 'Boat Ending', style: 'secret', effect: () => showEnding('boat_escape') }]
-          : []),
+          : [{ label: `নৌকায় পালাতে আরও দরকার: ${missingBoat.join(' + ')} (অথবা জিলাপি রসিদ + মাঝি সাক্ষ্য ডিডাকশন)`, tag: 'লকড: Boat', style: 'locked', locked: true, lockHint: `Boat Ending আনলক করতে দরকার: ${missingBoat.join(' + ')}` }]),
         { label: 'সাক্ষ্য নিয়ে শহরে ফিরে যাও', tag: 'Continue' },
       ],
     }]);
@@ -741,7 +751,13 @@ function openFinalConfrontation() {
     state.deductions.includes('ded_sohel_mastermind') ||
     state.deductions.includes('ded_twin_jacket') ||
     state.deductions.includes('ded_double_explosion');
-  const canSecret = canTrue && state.clues.includes('secret_polaroid') && state.items.includes('secret_sim') && state.clues.includes('fashion_jacket') && state.clues.includes('majhi_testimony');
+  const missingSecret = [];
+  if (!canTrue) missingSecret.push('আলী চাচা ৬০%+ ও নীলা ৫৫%+ আস্থা');
+  if (!state.clues.includes('secret_polaroid')) missingSecret.push('পোলারয়েড-৪০১');
+  if (!state.items.includes('secret_sim')) missingSecret.push('গোপন সিম');
+  if (!state.clues.includes('fashion_jacket')) missingSecret.push('জ্যাকেট বিল');
+  if (!state.clues.includes('majhi_testimony')) missingSecret.push('মাঝির সাক্ষ্য');
+  const canSecret = missingSecret.length === 0;
 
   startDialogue([
     { speaker: 'sohel', voice: 'sohel_l5_reveal', text: 'তিন বছর ধরে এই গলির মানুষ শান্তিতে ঘুমাইতো, রাফসান। তুই আবার ছবি আর ফাইল নিয়া ফিরা আসলি? তাইলে দেখা যাক—আজ সকাল হয়, নাকি তোদের শেষ রাত!' },
@@ -751,8 +767,12 @@ function openFinalConfrontation() {
       text: 'দশটা পনেরোতে তুমি আগুন লাগাওনি সোহেল, তুমি দশটা চুয়াল্লিশে প্রমাণ পোড়াতে এসেছিলে! কিন্তু আজ আর কারেন্ট যাবে না!',
       choices: [
         ...(hasMasterDeduction ? [{ label: '[Deduction] ডুপ্লিকেট জ্যাকেট আর ব্রেসলেটের প্রমাণ সবার সামনে ফাঁস করো!', tag: 'True+ Ending', style: 'secret', effect: () => { state.aliTrust = 100; state.neelaTrust = 100; showEnding('true'); } }] : []),
-        ...(canTrue ? [{ label: 'সব প্রমাণ লাইভ/পুলিশে পাঠাও', tag: 'True Ending', style: 'secret', effect: () => showEnding('true') }] : []),
-        ...(canSecret ? [{ label: 'গোপন সিম ও পোলারয়েড-৪০১ ডিকোড করো', tag: 'Secret Ending', style: 'secret', effect: () => showEnding('secret') }] : []),
+        ...(canTrue
+          ? [{ label: 'সব প্রমাণ লাইভ/পুলিশে পাঠাও', tag: 'True Ending', style: 'secret', effect: () => showEnding('true') }]
+          : [{ label: `True Ending-এর জন্য দরকার: আলী চাচা ৬০%+ (এখন ${toBn(state.aliTrust)}%) ও নীলা ৫৫%+ (এখন ${toBn(state.neelaTrust)}%)`, tag: 'লকড: True', style: 'locked', locked: true, lockHint: 'আলী চাচা ও নীলার আস্থা বাড়ালেই True Ending খুলবে।' }]),
+        ...(canSecret
+          ? [{ label: 'গোপন সিম ও পোলারয়েড-৪০১ ডিকোড করো', tag: 'Secret Ending', style: 'secret', effect: () => showEnding('secret') }]
+          : [{ label: `Secret Ending-এর জন্য আরও দরকার: ${missingSecret.join(', ')}`, tag: 'লকড: Secret', style: 'locked', locked: true, lockHint: `Secret Ending (৪০১ গলি) আনলক করতে সংগ্রহ করো: ${missingSecret.join(', ')}` }]),
         { label: 'আইনের অপেক্ষা না করে সোহেলকে গোডাউনে তালা মারো', tag: 'Anti-Hero Ending', effect: () => showEnding('antihero') },
         { label: 'ভয়ে সোহেলের সাথে দরকষাকষি করো', tag: 'Bad Ending', style: 'danger', effect: () => showEnding('bad') },
       ],
