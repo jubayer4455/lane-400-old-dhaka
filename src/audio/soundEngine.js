@@ -284,7 +284,7 @@ class SoundEngine {
     this.init();
     this.resume();
 
-    const audio = new Audio(`/audio/${voiceId}.mp3`);
+    const audio = new Audio(`./audio/${voiceId}.mp3`);
     audio.preload = 'auto';
     audio.muted = this.muted;
     audio.volume = 1.0;

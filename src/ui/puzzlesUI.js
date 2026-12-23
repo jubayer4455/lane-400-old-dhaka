@@ -117,9 +117,9 @@ export function setupPuzzlesUI(getState, actions) {
             document.getElementById('darkroom-result').innerHTML = `
               <p style="color:#22c55e;font-weight:700;margin-bottom:10px;">৩টি ভয়ংকর সত্য বেরিয়ে এসেছে! (ক্লু-বোর্ডে সেভ হয়েছে)</p>
               <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
-                <img src="/portraits/photo_1_jabbar.jpg" style="width:100%;border-radius:8px;cursor:pointer;" onclick="window._openEv('ছবি #১: জব্বার','/portraits/photo_1_jabbar.jpg','জব্বার ভাই রাতে কেমিক্যাল ড্রাম গোডাউনে নামাচ্ছে।')" />
-                <img src="/portraits/photo_2_ali.jpg" style="width:100%;border-radius:8px;cursor:pointer;" onclick="window._openEv('ছবি #২: আলী চাচা','/portraits/photo_2_ali.jpg','আলী চাচা ক্যাশ-ব্যাগ না, ইমরানের চিকিৎসার রিপোর্ট নিয়ে দৌড়াচ্ছিলেন!')" />
-                <img src="/portraits/photo_3_sohel.jpg" style="width:100%;border-radius:8px;cursor:pointer;" onclick="window._openEv('ছবি #৩: সিলভার ব্রেসলেট','/portraits/photo_3_sohel.jpg','মেইন সুইচ কাটার সময় লোকটার হাতে ছিল একটা সিলভার ব্রেসলেট।')" />
+                <img src="./portraits/photo_1_jabbar.jpg" style="width:100%;border-radius:8px;cursor:pointer;" onclick="window._openEv('ছবি #১: জব্বার','./portraits/photo_1_jabbar.jpg','জব্বার ভাই রাতে কেমিক্যাল ড্রাম গোডাউনে নামাচ্ছে।')" />
+                <img src="./portraits/photo_2_ali.jpg" style="width:100%;border-radius:8px;cursor:pointer;" onclick="window._openEv('ছবি #২: আলী চাচা','./portraits/photo_2_ali.jpg','আলী চাচা ক্যাশ-ব্যাগ না, ইমরানের চিকিৎসার রিপোর্ট নিয়ে দৌড়াচ্ছিলেন!')" />
+                <img src="./portraits/photo_3_sohel.jpg" style="width:100%;border-radius:8px;cursor:pointer;" onclick="window._openEv('ছবি #৩: সিলভার ব্রেসলেট','./portraits/photo_3_sohel.jpg','মেইন সুইচ কাটার সময় লোকটার হাতে ছিল একটা সিলভার ব্রেসলেট।')" />
               </div>
             `;
             actions.toast('📸 ৩টি ডার্করুম ছবি + গোপন পোলারয়েড ৪০১ উদ্ধার!');
@@ -185,7 +185,7 @@ export function setupPuzzlesUI(getState, actions) {
           actions.addLog('সিসিটিভি ফুটেজ উদ্ধার! পোড়া দাগ ও সিলভার ব্রেসলেট = সোহেল!');
           document.getElementById('cctv-area').innerHTML = `
             <p style="color:#f5ae48;font-weight:700;margin-bottom:8px;">📹 ১৪ নভেম্বর, রাত ১০:৪৩:৫২ PM — ফুটেজ রিকভার হয়েছে!</p>
-            <img src="/portraits/cctv_sohel.jpg" style="width:100%;border-radius:10px;border:1px solid #f5ae48;" />
+            <img src="./portraits/cctv_sohel.jpg" style="width:100%;border-radius:10px;border:1px solid #f5ae48;" />
             <p style="color:#f87171;margin-top:8px;font-weight:600;">বড় টুইস্ট: ওটা রাফসান নয়—পোড়া দাগ ও সিলভার ব্রেসলেট দেখে চেনা যাচ্ছে ওটা সোহেল!</p>
           `;
           actions.playCharacterLine('rafsan', 'rafsan_l4_cctv');

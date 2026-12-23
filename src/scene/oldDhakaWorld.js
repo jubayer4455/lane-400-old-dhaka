@@ -566,8 +566,8 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     return marker;
   }
 
-  // Place Ali Chacha behind the counter cleanly & keep zero clipping
-  addAnimatedCharacter({ id: 'ali', label: 'আলী চাচার সাথে কথা বলো', x: -2.95, y: 0, z: 2.3, glowColor: '#f5ae48' });
+  // Place Ali Chacha cleanly right beside the tea stall counter so full body is visible with ZERO counter clipping!
+  addAnimatedCharacter({ id: 'ali', label: 'আলী চাচার সাথে কথা বলো', x: -1.85, y: 0, z: 2.0, glowColor: '#f5ae48' });
   addPropHotspot({ id: 'radio', label: 'আলী চাচার রেডিও ও ফার্মেসি কোড', x: -2.55, y: 1.55, z: 4.15, color: '#f5ae48' });
 
   addAnimatedCharacter({

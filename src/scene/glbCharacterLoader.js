@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 const loader = new GLTFLoader();
 
 export async function tryLoadRealisticGLB(role, targetScene, existingRig) {
-  const url = `/models/${role}.glb`;
+  const url = `./models/${role}.glb`;
   try {
     const headRes = await fetch(url, { method: 'HEAD' });
     if (!headRes.ok) return null;
@@ -22,7 +22,7 @@ export async function tryLoadRealisticGLB(role, targetScene, existingRig) {
         (gltf) => {
           const model = gltf.scene;
 
-          // Measure bounding box to auto-normalize scale & orientation!
+          // Measure raw bounding box cleanly
           const box = new THREE.Box3().setFromObject(model);
           const size = new THREE.Vector3();
           const center = new THREE.Vector3();
@@ -30,78 +30,58 @@ export async function tryLoadRealisticGLB(role, targetScene, existingRig) {
           box.getCenter(center);
 
           const isFullBody = size.y > size.x * 1.45;
-          const targetHeight = isFullBody ? 1.82 : 0.86;
+          const targetHeight = isFullBody ? 1.80 : 0.86;
           const scale = targetHeight / Math.max(size.y, 0.001);
           model.scale.setScalar(scale);
 
-          // InstantMesh outputs facing -Z; rotate 180° so the REAL Bangladeshi face looks straight at the player!
+          // Rotate 180° around Y so the REAL sculpted Bangladeshi face looks directly at the player!
           model.rotation.y = Math.PI;
-          model.position.x = center.x * scale;
-          model.position.z = center.z * scale;
+
+          // Hide ALL legacy procedural head/torso/arm cylinders so ZERO old limbs ever poke through!
+          existingRig.root.children.forEach((ch) => {
+            if (ch.geometry?.type !== 'RingGeometry') ch.visible = false;
+          });
 
           const pivot = new THREE.Group();
           pivot.add(model);
 
           if (isFullBody) {
-            model.position.y = -box.min.y * scale;
-            existingRig.root.children.forEach((ch) => {
-              if (ch.geometry?.type !== 'RingGeometry') ch.visible = false;
-            });
-            existingRig.root.add(pivot);
+            model.position.set(center.x * scale, -box.min.y * scale, center.z * scale);
           } else {
-            // ZERO-GLITCH SEAMLESS CHARACTER ASSEMBLY:
-            // Hide ALL mismatched procedural cylinders/arms/gamcha/head that poke out beneath the GLB!
-            if (existingRig.head) {
-              existingRig.head.children.forEach((c) => { c.visible = false; });
-            }
-            if (existingRig.torso) {
-              existingRig.torso.children.forEach((c) => {
-                if (c !== existingRig.head) c.visible = false;
-              });
-            }
-            if (existingRig.leftArm) existingRig.leftArm.shoulder.visible = false;
-            if (existingRig.rightArm) existingRig.rightArm.shoulder.visible = false;
+            // MATHEMATICALLY ZERO-GAP ALIGNMENT:
+            // Seat exact bottom edge of GLB shirt/bust at y = 0.96m
+            model.position.set(center.x * scale, 0.96 - box.min.y * scale, center.z * scale);
 
-            // Mount sculpted GLB bust slightly LOWER so it seats snugly INTO the tailored lower garment with ZERO gap!
-            model.position.y = -box.min.y * scale - 0.16;
-            pivot.position.set(0, -0.74, 0);
-            if (existingRig.head) {
-              existingRig.head.add(pivot);
-            } else {
-              existingRig.root.add(pivot);
-            }
-
-            // Hide legacy procedural cylinder so only ONE clean tailored waist-to-floor garment shows!
-            if (existingRig.hips) {
-              existingRig.hips.children.forEach((c) => {
-                if (c.isMesh && c.geometry?.type === 'CylinderGeometry') c.visible = false;
-              });
-              if (existingRig.leftLeg) existingRig.leftLeg.hip.visible = false;
-              if (existingRig.rightLeg) existingRig.rightLeg.hip.visible = false;
-            }
-
-            // Rich matching fabric texture/color seamlessly extending UP into the GLB shirt hem!
-            const lowerWidth = Math.max(0.27, Math.min(0.34, (size.x * scale) * 0.44));
-            const lowerColor = role === 'ali' ? '#1e3a52' : role === 'neela' ? '#521b2b' : role === 'jabbar' ? '#1e2430' : '#131a18';
-            const lowerMat = new THREE.MeshStandardMaterial({ color: lowerColor, roughness: 0.78, side: THREE.FrontSide });
+            // Tailored lower garment spans y = 0.00m -> y = 1.08m (12cm overlap INSIDE shirt hem!)
+            const lowerWidth = Math.max(0.26, Math.min(0.32, (size.x * scale) * 0.42));
+            const lowerColor = role === 'ali' ? '#1c3a57' : role === 'neela' ? '#581c2e' : role === 'jabbar' ? '#1f2937' : '#141c19';
+            const lowerMat = new THREE.MeshStandardMaterial({ color: lowerColor, roughness: 0.72, side: THREE.FrontSide });
             const garment = new THREE.Mesh(
-              new THREE.CylinderGeometry(lowerWidth * 0.9, lowerWidth * 1.04, 1.18, 16),
+              new THREE.CylinderGeometry(lowerWidth * 0.9, lowerWidth * 1.04, 1.08, 16),
               lowerMat
             );
-            garment.position.set(0, 0.59, 0);
-            garment.scale.set(1, 1, 0.74);
-            existingRig.root.add(garment);
+            garment.position.set(0, 0.54, 0);
+            garment.scale.set(1, 1, 0.72);
+            pivot.add(garment);
 
-            // Grounded contact shadow disc so the character sits solidly on the wet road!
+            // Dark crisp shoes anchored at ground y = 0.02m
+            const shoeMat = new THREE.MeshStandardMaterial({ color: '#111418', roughness: 0.6 });
+            [-0.1, 0.1].forEach((sx) => {
+              const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.22), shoeMat);
+              shoe.position.set(sx, 0.035, 0.05);
+              pivot.add(shoe);
+            });
+
+            // Grounded contact shadow disc
             const shadowDisc = new THREE.Mesh(
               new THREE.CircleGeometry(0.42, 18),
               new THREE.MeshBasicMaterial({ color: '#030509', transparent: true, opacity: 0.55, depthWrite: false })
             );
             shadowDisc.rotation.x = -Math.PI / 2;
             shadowDisc.position.y = 0.025;
-            existingRig.root.add(shadowDisc);
+            pivot.add(shadowDisc);
 
-            // Balanced natural skin/cloth response (not washed out!)
+            // Natural balanced night shading on sculpted Bangladeshi skin/clothes
             model.traverse((child) => {
               if (child.isMesh && child.material) {
                 if (role === 'sohel') {
@@ -116,6 +96,8 @@ export async function tryLoadRealisticGLB(role, targetScene, existingRig) {
               }
             });
           }
+
+          existingRig.root.add(pivot);
 
           // Enable performance-friendly FrontSide shading (2x faster on Intel UHD / mobile WebView!)
           model.traverse((child) => {
