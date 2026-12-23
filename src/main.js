@@ -381,6 +381,11 @@ function triggerTimeLoopReset(reasonText, targetLoop = null) {
           state.loop = targetLoop ? Math.max(state.loop, targetLoop) : Math.min(5, state.loop + 1);
           state.minutes = 0;
           state.jabbarSuspicion = Math.max(25, state.jabbarSuspicion - 20);
+          // Master Script rule: physical items reset on loop rewind UNLESS player earned Neela's pocket_watch memory lock!
+          if (!state.items.includes('pocket_watch')) {
+            state.items = state.items.filter((i) => i === 'pharmacy_note' || i === 'switch_key' || i === 'darkroom_prints' || i === 'secret_sim');
+            toast('সময় রিসেট হয়েছে—সাধারণ জিনিসপত্র হারিয়ে গেছে, কিন্তু সব ক্লু ও জ্ঞান মনে আছে!');
+          }
           sirenPlayedInLoop = false;
           world.teleportTo('tea');
           persistSave();
@@ -421,6 +426,17 @@ function handleInteract(id) {
     return;
   }
 
+  if (id === 'iron_pipe') {
+    if (!state.items.includes('brass_keys') && !state.pharmacyUnlocked && state.loop < 2) {
+      toast('আগে আলী চাচা বা জব্বারের কাছ থেকে সূত্র/চাবি সংগ্রহ করো, তারপর দোতলায় ওঠো!');
+      return;
+    }
+    world.teleportTo('balcony');
+    soundEngine.playSFX('switch');
+    toast('লোহার পাইপ বেয়ে দোতলার বারান্দায় উঠে এসেছো!');
+    return;
+  }
+
   if (id === 'ali') {
     state.aliSpoken = true;
     persistSave();
@@ -444,6 +460,13 @@ function handleInteract(id) {
       speaker: 'ali', voice: 'ali_l1_01',
       text: 'এই বৃষ্টির রাতে ৪০০ নম্বর গলিতে নতুন মানুষ? ভাই, চা টা খাইয়া তাড়াতাড়ি বাইর হইয়া যান। এই গলির রাত ভালো না।',
       choices: [
+        ...(state.deductions.includes('ded_ali_innocent')
+          ? [{
+              label: '[Deduction] চাচা, আমি জানি ইমরানের চিকিৎসার রিপোর্ট বাঁচাতেই দৌড়েছিলেন!', tag: 'সত্য', style: 'secret',
+              effect: () => { state.aliTrust = 100; state.aliKeyGiven = true; addItem('switch_key'); },
+              next: [{ speaker: 'ali', voice: 'ali_l4_confess', text: 'তুমি... তুমি কে, বাপ? ইমরানের নাম এই গলিতে তিন বছর কেউ মুখে আনে নাই! নেও, মেইন সুইচ বক্সের মাস্টার চাবিটা নেও।' }],
+            }]
+          : []),
         {
           label: '“আমি ‘এন’ নামের কাউকে খুঁজছি।”', tag: 'চাপ', style: 'danger',
           effect: () => { state.minutes += 1.5; world?.triggerCharacterReaction('ali', 'shock', 2.4); },
@@ -457,7 +480,13 @@ function handleInteract(id) {
         { label: 'আলী চাচার রেডিওটা পরীক্ষা করো', tag: 'পাজল ১', effect: () => setTimeout(() => puzzlesUI.openRadioPuzzle(), 120) },
       ],
     }]);
-  } else if (id === 'radio' || id === 'pharmacy') {
+  } else if (id === 'radio') {
+    if (!state.aliSpoken && !state.items.includes('pharmacy_note')) {
+      toast('আগে আলী চাচার সাথে কথা বলে রেডিওটার ব্যাপারে জানো!');
+      return;
+    }
+    puzzlesUI.openRadioPuzzle();
+  } else if (id === 'pharmacy') {
     puzzlesUI.openRadioPuzzle();
   } else if (id === 'noor_elec') {
     addClue('noor_dvr_log');
@@ -500,6 +529,17 @@ function handleInteract(id) {
     startDialogue([{
       speaker: 'jabbar', voice: 'jabbar_l1_01', text: 'অ্যাই বেটা! সামনে দেইখা হাঁটস না? সর রাস্তা থিকা!',
       choices: [
+        ...(state.deductions.includes('ded_jabbar_witness')
+          ? [{
+              label: '[Deduction] লগবুক ও ছবি বলছে সোহেল তোকেও ফাঁসাবে—সাক্ষী হ!', tag: 'Alliance', style: 'secret',
+              effect: () => { state.jabbarAlly = true; state.jabbarSuspicion = 10; addItem('brass_keys'); },
+              next: [{ speaker: 'jabbar', voice: 'jabbar_l4_flip', text: 'সোহেল... শালা কুত্তা! ঠিক আছে, আজ রাতে আমি তোর সাথে সাক্ষী হমু!' }],
+            }]
+          : []),
+        {
+          label: '“পকেটের চাবির গোছাটা কার, জব্বার ভাই? গোডাউনের?”', tag: 'Confront (QTE)', style: 'danger',
+          effect: () => setTimeout(() => startJabbarQTE(), 160),
+        },
         {
           label: '“আপনার নামে ‘এন’ যে খাম পাঠাইছে, ওটা আমার হাতে।”', tag: 'Bluff', style: 'secret',
           effect: () => { state.jabbarSuspicion += 15; addItem('brass_keys'); addItem('pharmacy_note'); advanceLoopIfNeeded(2); },
@@ -600,6 +640,7 @@ function openFinalConfrontation() {
   soundEngine.playSFX('thunder');
 
   const canTrue = state.darkroomSolved && state.cctvSolved && state.aliTrust >= 60 && state.neelaTrust >= 55;
+  const hasMasterDeduction = state.deductions.includes('ded_sohel_mastermind') || state.deductions.includes('ded_twin_jacket');
   const canSecret = canTrue && state.clues.includes('secret_polaroid') && state.items.includes('secret_sim') && state.clues.includes('fashion_jacket') && state.clues.includes('majhi_testimony');
 
   startDialogue([
@@ -608,6 +649,7 @@ function openFinalConfrontation() {
       speaker: 'neela', voice: 'neela_l5_brave',
       text: 'দশটা পনেরোতে তুমি আগুন লাগাওনি সোহেল—তুমি দশটা চুয়াল্লিশে প্রমাণ পোড়াতে এসেছিলে! কিন্তু আজ আর কারেন্ট যাবে না!',
       choices: [
+        ...(hasMasterDeduction ? [{ label: '[Deduction] ডুপ্লিকেট জ্যাকেট আর ব্রেসলেটের প্রমাণ সবার সামনে ফাঁস করো!', tag: 'True+ Ending', style: 'secret', effect: () => { state.aliTrust = 100; state.neelaTrust = 100; showEnding('true'); } }] : []),
         ...(canTrue ? [{ label: 'সব প্রমাণ লাইভ/পুলিশে পাঠাও', tag: 'True Ending', style: 'secret', effect: () => showEnding('true') }] : []),
         ...(canSecret ? [{ label: 'গোপন সিম ও পোলারয়েড-৪০১ ডিকোড করো', tag: 'Secret Ending', style: 'secret', effect: () => showEnding('secret') }] : []),
         { label: 'আইনের অপেক্ষা না করে সোহেলকে গোডাউনে তালা মারো', tag: 'Anti-Hero Ending', effect: () => showEnding('antihero') },
@@ -617,10 +659,104 @@ function openFinalConfrontation() {
   ]);
 }
 
+// Scene 2.2: Jabbar QTE Torch Escape (6s countdown!)
+let qteTimerId = null;
+function startJabbarQTE() {
+  const modal = document.getElementById('qte-overlay');
+  const bar = document.getElementById('qte-timer-bar');
+  const secEl = document.getElementById('qte-seconds');
+  if (!modal) return;
+  closeDialogue();
+  modal.classList.remove('hidden');
+  syncUIBlock();
+  let remaining = 6.0;
+  bar.style.transform = 'scaleX(1)';
+  secEl.textContent = '৬ সেকেন্ড';
+  if (qteTimerId) clearInterval(qteTimerId);
+  qteTimerId = setInterval(() => {
+    remaining -= 0.1;
+    bar.style.transform = `scaleX(${Math.max(0, remaining / 6.0)})`;
+    secEl.textContent = `${toBn(Math.max(0, Math.ceil(remaining)))} সেকেন্ড`;
+    if (remaining <= 0) {
+      clearInterval(qteTimerId);
+      qteTimerId = null;
+      modal.classList.add('hidden');
+      syncUIBlock();
+      state.jabbarSuspicion = Math.min(100, state.jabbarSuspicion + 25);
+      updateHUD();
+      triggerTimeLoopReset('সময় শেষ! জব্বারের লোকজন ঘিরে ফেলেছে...', 2);
+    }
+  }, 100);
+}
+function completeJabbarQTE() {
+  if (!qteTimerId) return;
+  clearInterval(qteTimerId);
+  qteTimerId = null;
+  document.getElementById('qte-overlay')?.classList.add('hidden');
+  syncUIBlock();
+  if (!world.toggleFlashlight) return;
+  const flash = document.getElementById('shutter-flash');
+  flash.classList.add('active');
+  setTimeout(() => flash.classList.remove('active'), 180);
+  soundEngine.playSFX('clue');
+  addItem('brass_keys');
+  addItem('pharmacy_note');
+  advanceLoopIfNeeded(2);
+  toast('দারুণ! ফোনের টর্চ চোখে মেরে জব্বারের কাছ থেকে চাবি ও চিরকুট নিয়ে পালিয়েছো!');
+}
+document.getElementById('btn-qte-flash')?.addEventListener('click', completeJabbarQTE);
+
+// Scene 3.4: Darkroom 45s Raid Sequence
+let raidTimerId = null;
+function startDarkroomRaid() {
+  const modal = document.getElementById('raid-overlay');
+  const txt = document.getElementById('raid-timer-text');
+  if (!modal) return;
+  document.getElementById('puzzle-modal')?.classList.add('hidden');
+  modal.classList.remove('hidden');
+  soundEngine.playVoice('jabbar_l3_raid');
+  syncUIBlock();
+  let sec = 45;
+  txt.textContent = `${toBn(sec)} সেকেন্ড বাকি — ছবিগুলো লুকিয়ে এখনই সিদ্ধান্ত নাও:`;
+  if (raidTimerId) clearInterval(raidTimerId);
+  raidTimerId = setInterval(() => {
+    sec--;
+    txt.textContent = `${toBn(Math.max(0, sec))} সেকেন্ড বাকি — ছবিগুলো লুকিয়ে এখনই সিদ্ধান্ত নাও:`;
+    if (sec <= 0) {
+      clearInterval(raidTimerId);
+      raidTimerId = null;
+      modal.classList.add('hidden');
+      syncUIBlock();
+      triggerTimeLoopReset('ডার্করুমে দেরি হয়ে গেছে! জব্বার দরজা ভেঙে ঢুকে পড়েছে...', 4);
+    }
+  }, 1000);
+}
+function endDarkroomRaid(choice) {
+  if (raidTimerId) clearInterval(raidTimerId);
+  raidTimerId = null;
+  document.getElementById('raid-overlay')?.classList.add('hidden');
+  syncUIBlock();
+  if (choice === 'closet') {
+    state.neelaTrust = Math.min(100, state.neelaTrust + 12);
+    toast('আলমারির ভেতর দম আটকে লুকিয়ে ছিলে—জব্বার চলে গেছে!');
+  } else if (choice === 'roof') {
+    state.neelaTrust = Math.min(100, state.neelaTrust + 18);
+    toast('নীলাকে নিয়ে পেছনের ছাদ দিয়ে নিরাপদে পালিয়ে এসেছো!');
+  } else {
+    state.jabbarSuspicion = Math.min(100, state.jabbarSuspicion + 25);
+    toast('ঝুঁকিপূর্ণ ডিল হয়েছে—জব্বারের সন্দেহ আরও বেড়েছে!');
+  }
+  advanceLoopIfNeeded(4);
+  updateHUD();
+  persistSave();
+}
+document.getElementById('btn-raid-closet')?.addEventListener('click', () => endDarkroomRaid('closet'));
+document.getElementById('btn-raid-roof')?.addEventListener('click', () => endDarkroomRaid('roof'));
+document.getElementById('btn-raid-deal')?.addEventListener('click', () => endDarkroomRaid('deal'));
+
 function showEnding(type) {
   state.endingActive = true;
   state.activeEndingType = type;
-  world.setPaused(true);
   closeDialogue();
   soundEngine.setHeartbeat(false);
   syncRickshawUI(false);
@@ -630,28 +766,38 @@ function showEnding(type) {
   }
   persistSave();
 
-  const e = ENDINGS[type];
-  document.getElementById('ending-bg').style.background = e.bg;
-  document.getElementById('ending-badge').textContent = e.badge;
-  document.getElementById('ending-title').textContent = e.title;
-  document.getElementById('ending-location').textContent = `স্থান: ${e.location}`;
-  document.getElementById('ending-text').textContent = e.text;
-  document.getElementById('ending-stats').innerHTML = `
-    <span>সংগৃহীত এন্ডিং: ${toBn(state.discoveredEndings.length)}/৬</span>
-    <span>লুপ: ${toBn(state.loop)}</span>
-    <span>ক্লু: ${toBn(state.clues.length)}/${toBn(Object.keys(CLUES).length)}</span>
-    <span>উন্মোচিত সত্য: ${toBn(state.deductions.length)}/৫</span>
-  `;
+  const presentEndingCard = () => {
+    world.setPaused(true);
+    document.getElementById('sunrise-caption')?.classList.add('hidden');
+    const e = ENDINGS[type];
+    document.getElementById('ending-bg').style.background = e.bg;
+    document.getElementById('ending-badge').textContent = e.badge;
+    document.getElementById('ending-title').textContent = e.title;
+    document.getElementById('ending-location').textContent = `স্থান: ${e.location}`;
+    document.getElementById('ending-text').textContent = e.text;
+    document.getElementById('ending-stats').innerHTML = `
+      <span>সংগৃহীত এন্ডিং: ${toBn(state.discoveredEndings.length)}/৬</span>
+      <span>লুপ: ${toBn(state.loop)}</span>
+      <span>ক্লু: ${toBn(state.clues.length)}/${toBn(Object.keys(CLUES).length)}</span>
+      <span>উন্মোচিত সত্য: ${toBn(state.deductions.length)}/৫</span>
+    `;
+    const canEpilogue = type === 'true' || type === 'secret' || state.discoveredEndings.length >= 2;
+    document.getElementById('btn-epilogue-401')?.classList.toggle('hidden', !canEpilogue);
+    document.getElementById('epilogue-401-box')?.classList.add('hidden');
+    endingScreen.classList.remove('hidden');
+    endingScreen.classList.add('active');
+    syncUIBlock();
+    if (e.voice) soundEngine.playVoice(e.voice);
+  };
 
-  // Post-credit Alley 401 unlock button when player reaches True/Secret ending or 2+ endings!
-  const canEpilogue = type === 'true' || type === 'secret' || state.discoveredEndings.length >= 2;
-  document.getElementById('btn-epilogue-401')?.classList.toggle('hidden', !canEpilogue);
-  document.getElementById('epilogue-401-box')?.classList.add('hidden');
-
-  endingScreen.classList.remove('hidden');
-  endingScreen.classList.add('active');
-  syncUIBlock();
-  if (e.voice) soundEngine.playVoice(e.voice);
+  // True Ending LIVE 3D DAWN SUNRISE cutscene before showing the ending card!
+  if (type === 'true') {
+    document.getElementById('sunrise-caption')?.classList.remove('hidden');
+    world.startSunrise();
+    setTimeout(presentEndingCard, 3400);
+  } else {
+    presentEndingCard();
+  }
 }
 
 function openTimelineModal() {
@@ -706,6 +852,9 @@ const world = createOldDhakaWorld(canvas, {
     setTimeout(() => lf?.classList.remove('active'), 160);
     soundEngine.playSFX('thunder');
   },
+  onStealthStateChange: (hidden) => {
+    document.getElementById('stealth-badge')?.classList.toggle('hidden', !hidden || !state.started || state.endingActive);
+  },
   onStealthSpotted: () => {
     if (!state.started || state.endingActive) return;
     state.jabbarSuspicion = Math.min(100, state.jabbarSuspicion + 18);
@@ -723,11 +872,37 @@ world.setPaused(true);
 
 const phoneUI = setupPhoneUI(() => state, { formatClock, getClue: (id) => CLUES[id], openEvidence });
 const clueBoardUI = setupClueBoardUI(() => state, { toast, addLog, updateHUD });
-const puzzlesUI = setupPuzzlesUI(() => state, { addClue, addItem, addLog, toast, pushSms, playCharacterLine, advanceLoopIfNeeded });
+const puzzlesUI = setupPuzzlesUI(() => state, { addClue, addItem, addLog, toast, pushSms, playCharacterLine, advanceLoopIfNeeded, onDarkroomRaid: startDarkroomRaid });
+
+// Accessible Modal Focus Trap + Escape/Opener Return
+let lastFocusedBeforeModal = null;
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyF' && qteTimerId) {
+    completeJabbarQTE();
+    return;
+  }
+  if (e.key !== 'Tab') return;
+  const openModal = Array.from(document.querySelectorAll('.modal[aria-modal="true"]')).find((m) => !m.classList.contains('hidden'));
+  if (!openModal) return;
+  const focusable = Array.from(
+    openModal.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])')
+  ).filter((el) => el.offsetParent !== null);
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (e.shiftKey && (document.activeElement === first || !openModal.contains(document.activeElement))) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && (document.activeElement === last || !openModal.contains(document.activeElement))) {
+    e.preventDefault();
+    first.focus();
+  }
+});
 
 document.querySelectorAll('[data-close]').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.getElementById(btn.dataset.close).classList.add('hidden');
+    lastFocusedBeforeModal?.focus?.();
     syncUIBlock();
   });
 });
@@ -758,7 +933,13 @@ document.getElementById('btn-start').addEventListener('click', () => {
   state.userPhotos = photos;
   persistSave();
   launchGameplay();
-  toast('ফোনে অজানা মেসেজ এসেছে (P চাপো)। রিকশায় উঠতে R চাপো!');
+  toast('রাত ১০:০০ PM — চায়ের দোকানের বেঞ্চে জেগে উঠলে! ফোনে মেসেজ এসেছে (P চাপো)।');
+  setTimeout(() => {
+    startDialogue([{
+      speaker: 'rafsan',
+      text: 'বৃষ্টির শব্দ... মাথাটা ভোঁ ভোঁ করছে। রাত ঠিক ১০:০০ PM—আমার ফোনে কে যেন লিখছে ১০:৪৪-এর আগে সত্যিটা বের করতে! আগে সামনে আলী চাচার সাথে কথা বলি।',
+    }]);
+  }, 450);
 });
 
 document.getElementById('btn-continue').addEventListener('click', () => {
@@ -794,11 +975,18 @@ async function takePhoto() {
   setTimeout(() => flash.classList.remove('active'), 140);
   soundEngine.playShutter();
 
+  const targetClue = world.detectCameraTarget?.();
   const dataUrl = world.captureSnapshot();
-  const kept = await saveDslrPhoto({ dataUrl, time: formatClock(state.minutes), place: objText.textContent });
+  const label = targetClue ? `${targetClue.label}` : objText.textContent;
+  const kept = await saveDslrPhoto({ dataUrl, time: formatClock(state.minutes), place: label });
   state.userPhotos = kept;
   persistSave();
-  toast(`ছবি সেভ হয়েছে! (মোট: ${toBn(state.userPhotos.length)}/১২ — ফোনের ক্যামেরায় দেখো)`);
+  if (targetClue) {
+    addClue(targetClue.id);
+    toast(`DSLR প্রমাণ শনাক্ত: ${targetClue.label}! (ফোনের ক্যামেরায় দেখো)`);
+  } else {
+    toast(`ছবি সেভ হয়েছে! (মোট: ${toBn(state.userPhotos.length)}/১২ — ১০:৪৪ দেয়াল, গোডাউন বা নৌকায় জুম করো!)`);
+  }
   if (state.userPhotos.length >= 5 && !state.clues.includes('dhaka_street_archive')) {
     addClue('dhaka_street_archive');
     state.neelaTrust = Math.min(100, state.neelaTrust + 10);
@@ -827,14 +1015,16 @@ document.getElementById('btn-replay-voice').addEventListener('click', () => {
   });
 });
 
-document.getElementById('btn-phone').addEventListener('click', () => { phoneUI.open(); syncUIBlock(); });
-document.getElementById('btn-clueboard').addEventListener('click', () => { clueBoardUI.open(); syncUIBlock(); });
-document.getElementById('btn-inventory').addEventListener('click', () => {
+document.getElementById('btn-phone').addEventListener('click', (e) => { lastFocusedBeforeModal = e.currentTarget; phoneUI.open(); document.querySelector('#phone-modal .phone-tab')?.focus(); syncUIBlock(); });
+document.getElementById('btn-clueboard').addEventListener('click', (e) => { lastFocusedBeforeModal = e.currentTarget; clueBoardUI.open(); document.querySelector('#clueboard-modal .modal-close')?.focus(); syncUIBlock(); });
+document.getElementById('btn-inventory').addEventListener('click', (e) => {
+  lastFocusedBeforeModal = e.currentTarget;
   const grid = document.getElementById('inventory-grid');
   grid.innerHTML = state.items.length
     ? state.items.map((id) => `<div class="item-tile"><h4>${ITEMS[id].name}</h4><p>${ITEMS[id].desc}</p></div>`).join('')
     : '<p style="color:#94a3b8;">ব্যাগ এখনো খালি।</p>';
   document.getElementById('inventory-modal').classList.remove('hidden');
+  document.querySelector('#inventory-modal .modal-close')?.focus();
   syncUIBlock();
 });
 

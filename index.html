@@ -7,7 +7,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>পুরান ঢাকার ৪০০ নম্বর গলি — Lane 400 (v3.0)</title>
+  <title>পুরান ঢাকার ৪০০ নম্বর গলি — Lane 400 (v4.0)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
@@ -32,7 +32,7 @@
   <section id="title-screen" class="screen active">
     <div class="title-bg" style="background: linear-gradient(90deg, rgba(7,10,16,0.94) 0%, rgba(7,10,16,0.62) 55%, rgba(7,10,16,0.86) 100%), url('./portraits/keyart.jpg') center/cover no-repeat, #0b1018;"></div>
     <div class="title-content">
-      <div class="title-kicker">পুরান ঢাকার টাইম-লুপ ডিটেকটিভ থ্রিলার • সংস্করণ ৩.০</div>
+      <div class="title-kicker">পুরান ঢাকার টাইম-লুপ ডিটেকটিভ থ্রিলার • সংস্করণ ৪.০</div>
       <h1 class="game-title">পুরান ঢাকার<br />৪০০ নম্বর গলি</h1>
       <p class="game-subtitle">“রাত ১০:৪৪ হওয়ার আগে পুরো শহরের দোকান, রিকশা, পত্রিকা স্টল ও বুড়িগঙ্গা ঘাটের সূত্র মেলাও, নইলে এই রাত আর কখনো শেষ হবে না।”</p>
       <div id="save-summary" class="save-summary hidden"></div>
@@ -65,6 +65,32 @@
   </div>
   <div id="ride-banner" class="hidden">
     <span>কাদের মিয়ার রিকশায় চলছো • <b>W/S</b> গতি • <b>Space</b> বেল • <b>R</b> নামো</span>
+  </div>
+  <div id="stealth-badge" class="hidden">দোকানের ছাউনির নিচে লুকিয়ে আছো</div>
+  <div id="sunrise-caption" class="hidden">ভোর ০৫:১৫ AM: বৃষ্টি থেমে গেছে, পুরান ঢাকায় নতুন সকাল...</div>
+
+  <!-- SCENE 2.2: JABBAR QTE TORCH ESCAPE OVERLAY -->
+  <div id="qte-overlay" class="modal hidden" role="dialog" aria-modal="true" aria-label="কুইক টাইম এস্কেপ">
+    <div class="panel-card qte-card">
+      <h2>জব্বার তোর কলার ধরে ফেলেছে!</h2>
+      <p>সময় শেষ হওয়ার আগে <b>F</b> চাপো অথবা নিচের বাটনে ট্যাপ করে ফোনের টর্চ চোখে মারো!</p>
+      <div class="qte-timer-track"><div id="qte-timer-bar"></div></div>
+      <div id="qte-seconds" class="qte-seconds">৬ সেকেন্ড</div>
+      <button id="btn-qte-flash" type="button" class="btn-primary">F চেপে টর্চ চোখে মারো!</button>
+    </div>
+  </div>
+
+  <!-- SCENE 3.4: DARKROOM 45s RAID ESCAPE OVERLAY -->
+  <div id="raid-overlay" class="modal hidden" role="dialog" aria-modal="true" aria-label="ডার্করুমে হঠাৎ হানা">
+    <div class="panel-card qte-card">
+      <h2>সিঁড়িতে ভারী বুটের শব্দ! জব্বার উঠছে!</h2>
+      <p id="raid-timer-text">৪৫ সেকেন্ড বাকি — ছবিগুলো লুকিয়ে এখনই সিদ্ধান্ত নাও:</p>
+      <div class="dialogue-choices" style="margin-top:12px;">
+        <button id="btn-raid-closet" type="button" class="choice-btn"><span class="tag">[Stealth]</span>আলমারির ভেতর চুপ করে লুকাও</button>
+        <button id="btn-raid-roof" type="button" class="choice-btn secret"><span class="tag">[Escape]</span>নীলাকে নিয়ে পেছনের ছাদ দিয়ে পালাও</button>
+        <button id="btn-raid-deal" type="button" class="choice-btn danger"><span class="tag">[Risk]</span>দরজা খুলে জব্বারের সাথে ডিল করো</button>
+      </div>
+    </div>
   </div>
 
   <!-- TOP HUD -->
@@ -122,6 +148,7 @@
     <button data-zone="alley">সড়ক মোড়</button>
     <button data-zone="shops">দোকানপাট</button>
     <button data-zone="house">তিনতলা বাড়ি</button>
+    <button data-zone="balcony">দোতলা বারান্দা</button>
     <button data-zone="pharmacy">মায়া ফার্মেসি</button>
     <button data-zone="control">কন্ট্রোল রুম</button>
     <button data-zone="climax">গোডাউন</button>

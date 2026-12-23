@@ -23,15 +23,16 @@ export const ZONE_TARGETS = {
   tea: { x: -4.4, z: 6.5, yaw: 0.72, pitch: -0.02 },
   alley: { x: -7.8, z: -12.0, yaw: 0.0, pitch: -0.03 },
   shops: { x: 8.2, z: -24.0, yaw: -1.15, pitch: -0.02 },
-  house: { x: -7.6, z: -42.0, yaw: 0.65, pitch: 0.08 },
+  house: { x: -7.8, z: -41.5, yaw: 0.9, pitch: 0.08 },
+  balcony: { x: -9.0, z: -41.5, yaw: 0.2, pitch: -0.04, y: 5.95 },
   pharmacy: { x: -7.6, z: -58.0, yaw: 0.85, pitch: 0.0 },
   control: { x: -7.6, z: -74.0, yaw: 0.85, pitch: -0.02 },
-  climax: { x: -3.2, z: -83.5, yaw: 0.0, pitch: 0.02 },
+  climax: { x: -5.2, z: -83.5, yaw: 0.58, pitch: 0.02 },
   chawkbazar: { x: -7.2, z: -98.0, yaw: 0.35, pitch: 0.0 },
   ghat: { x: 0.0, z: -112.0, yaw: 0.0, pitch: -0.05 },
 };
 
-export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onStealthSpotted, onLightning }) {
+export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onStealthSpotted, onStealthStateChange, onLightning }) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: false,
@@ -59,8 +60,12 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onSteal
 
   const interactables = [];
   const characterRigs = {};
+  const npcRigs = [];
+  const photoTargets = [];
   const pedestrians = [];
   const dogs = [];
+  let sunriseActive = false;
+  let sunriseProgress = 0;
 
   const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 230);
   camera.position.set(-4.4, 1.72, 6.5);
@@ -260,14 +265,49 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onSteal
     }
   }
 
-  // Player Phone Flashlight
+  // Player Phone Flashlight + First-Person 3D Hand holding Smartphone!
   const flashlight = new THREE.SpotLight('#fff5e0', 0, 34, Math.PI / 5.4, 0.52, 1.25);
-  flashlight.position.set(0, 0, 0);
+  flashlight.position.set(0.28, -0.22, -0.25);
   camera.add(flashlight);
   camera.add(flashlight.target);
   flashlight.target.position.set(0, -0.32, -8);
+
+  const fpPhoneHand = new THREE.Group();
+  const fpSleeve = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.048, 0.062, 0.36, 10),
+    new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.65 })
+  );
+  fpSleeve.rotation.x = Math.PI / 2.2;
+  fpSleeve.position.set(0.0, -0.05, 0.14);
+  fpPhoneHand.add(fpSleeve);
+  const fpHand = new THREE.Mesh(
+    new THREE.SphereGeometry(0.048, 8, 8),
+    new THREE.MeshStandardMaterial({ color: '#8f5f42', roughness: 0.55 })
+  );
+  fpHand.position.set(0, -0.02, -0.02);
+  fpPhoneHand.add(fpHand);
+  const fpPhoneBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.075, 0.14, 0.012),
+    new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.25, metalness: 0.7 })
+  );
+  fpPhoneBody.position.set(0, 0.03, -0.05);
+  fpPhoneHand.add(fpPhoneBody);
+  const fpTorchLens = new THREE.Mesh(
+    new THREE.CircleGeometry(0.016, 10),
+    new THREE.MeshBasicMaterial({ color: '#fff7cc' })
+  );
+  fpTorchLens.position.set(0, 0.075, -0.057);
+  fpTorchLens.rotation.y = Math.PI;
+  fpPhoneHand.add(fpTorchLens);
+  fpPhoneHand.position.set(0.32, -0.28, -0.45);
+  fpPhoneHand.visible = false;
+  camera.add(fpPhoneHand);
+
   scene.add(camera);
   let flashlightOn = false;
+  let playerBaseY = 1.72;
+  let onBalcony = false;
+  let lastStealthHidden = false;
 
   // Classic Dhaka plastic tea-stall stools + Seated Tea Customer + Spinning Ceiling Fan!
   const stoolColors = ['#dc2626', '#2563eb', '#16a34a'];
@@ -580,6 +620,36 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onSteal
   rail.position.set(-8.95, 4.82, -43);
   scene.add(rail);
 
+  // Climbable 3D Iron Drainpipe leading onto Neela's 2nd-floor balcony!
+  const ironPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 4.45, 8), darkMetal);
+  ironPipe.position.set(-9.05, 2.22, -40.0);
+  scene.add(ironPipe);
+  interactables.push({
+    id: 'iron_pipe',
+    label: 'লোহার পাইপ দিয়ে দোতলার বারান্দায় ওঠো',
+    obj: ironPipe,
+    pos: new THREE.Vector3(-8.4, 1.25, -40.0),
+    radius: 4.8,
+  });
+
+  // Real 3rd-Floor / Balcony-Side Red-Lit Photography Darkroom Alcove!
+  const drBack = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.7, 3.6), new THREE.MeshBasicMaterial({ color: '#3b0910' }));
+  drBack.position.set(-11.85, 5.65, -45.2);
+  scene.add(drBack);
+  const drTable = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 2.8), woodMat);
+  drTable.position.set(-11.15, 4.78, -45.2);
+  scene.add(drTable);
+  const drRedBulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: '#ff2b4a' }));
+  drRedBulb.position.set(-10.5, 6.75, -45.2);
+  scene.add(drRedBulb);
+  const drSign = new THREE.Mesh(
+    new THREE.BoxGeometry(3.4, 0.68, 0.1),
+    new THREE.MeshBasicMaterial({ map: createBengaliSignTexture({ title: 'লাল আলোর ডার্করুম', subtitle: 'ফিল্ম ডেভেলপ রুম', bg: '#2b090e', border: '#ef4444', titleColor: '#fecaca', glow: true, fontSize: 58 }) })
+  );
+  drSign.rotation.y = Math.PI / 2;
+  drSign.position.set(-10.2, 7.1, -45.2);
+  scene.add(drSign);
+
   addRealShopfront({ side: 'left', z: -58, title: 'মায়া ফার্মেসি', subtitle: 'রাত ১০টার পর জরুরি ওষুধের জন্য বেল বাজান', bg: '#083344', border: '#2dd4bf', titleColor: '#ccfbf1', awningColor: '#0f766e', productType: 'pharmacy', id: 'pharmacy', label: 'মায়া ফার্মেসি তালা খোলো' });
   addSidewalkVendor({ id: 'kebab', label: 'কাবাব কর্নারে ৪০১ গলির গুজব শোনো', side: 'right', z: -56, umbrellaColor: '#b91c1c', title: 'কাবাব ও চা কর্নার', subtitle: 'শিক কাবাব ও নান', bg: '#0c261d', border: '#34d399', titleColor: '#bbf7d0' });
 
@@ -617,21 +687,37 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onSteal
     bg: '#3f1232', accent: '#fde047',
   });
 
-  // Red Graffiti "১০:৪৪" & Chemical Warehouse
+  // Red Graffiti "১০:৪৪" (Raycast DSLR Photo Target!)
   const graffiti = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.5), new THREE.MeshBasicMaterial({ map: createGraffitiTexture('১০:৪৪'), transparent: true }));
   graffiti.position.set(11.75, 2.5, -14);
   graffiti.rotation.y = -Math.PI / 2;
+  graffiti.userData.photoClue = { id: 'photo_graffiti', label: 'দেয়ালের লাল “১০:৪৪” গ্রাফিতি' };
+  photoTargets.push(graffiti);
   scene.add(graffiti);
 
-  const warehouse = new THREE.Mesh(new THREE.BoxGeometry(8.2, 4.2, 0.6), shutterRust);
-  warehouse.position.set(-4.2, 2.1, -90);
+  // Chemical Warehouse cleanly placed on the LEFT SIDEWALK BAY (NO LONGER blocking L1/L2 traffic lanes!)
+  const warehouse = new THREE.Mesh(new THREE.BoxGeometry(8.2, 4.4, 0.8), shutterRust);
+  warehouse.rotation.y = Math.PI / 2;
+  warehouse.position.set(-11.8, 2.2, -87.5);
+  warehouse.userData.photoClue = { id: 'photo_warehouse', label: 'পুরোনো কেমিক্যাল গোডাউন' };
+  photoTargets.push(warehouse);
   scene.add(warehouse);
   const wSign = new THREE.Mesh(
-    new THREE.BoxGeometry(8.2, 1.35, 0.16),
+    new THREE.BoxGeometry(7.8, 1.35, 0.16),
     new THREE.MeshBasicMaterial({ map: createBengaliSignTexture({ title: 'পুরোনো কেমিক্যাল গোডাউন', subtitle: 'অনধিকার প্রবেশ নিষেধ', bg: '#2b1111', border: '#dc2626', titleColor: '#fecaca', fontSize: 60 }) })
   );
-  wSign.position.set(-4.2, 4.8, -89.6);
+  wSign.rotation.y = Math.PI / 2;
+  wSign.position.set(-11.3, 4.95, -87.5);
+  wSign.userData.photoClue = { id: 'photo_warehouse', label: 'পুরোনো কেমিক্যাল গোডাউন সাইনবোর্ড' };
+  photoTargets.push(wSign);
   scene.add(wSign);
+  // Chemical hazard drums on paved warehouse apron
+  const drumMat = new THREE.MeshStandardMaterial({ color: '#991b1b', roughness: 0.48, metalness: 0.4 });
+  [[-10.6, -84.8], [-10.5, -85.7], [-10.7, -90.4]].forEach(([dx, dz]) => {
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.92, 10), drumMat);
+    drum.position.set(dx, 0.7, dz);
+    scene.add(drum);
+  });
 
   // ZONE 7: CHAWKBAZAR NEWSSTAND
   const newsStall = new THREE.Group();
@@ -680,8 +766,30 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onSteal
   boatLantern.position.set(0, 1.05, 1.4);
   boat.add(boatLantern);
   boat.position.set(0, 0.08, -119);
+  boat.userData.photoClue = { id: 'majhi_testimony', label: 'বুড়িগঙ্গার কাঠের নৌকা ও লণ্ঠন' };
+  photoTargets.push(boat);
+  // Living 3D Rahmat Majhi seated inside his wooden boat holding the lantern!
+  const majhiRig = createAnimatedCharacter3D('majhi');
+  majhiRig.root.position.set(0, 0.06, -1.0);
+  majhiRig.root.scale.multiplyScalar(0.88);
+  boat.add(majhiRig.root);
+  npcRigs.push(majhiRig);
   scene.add(boat);
   interactables.push({ id: 'majhi', label: 'রহমত মাঝির নৌকা ও সাক্ষ্য', obj: boat, pos: new THREE.Vector3(0, 1.0, -116), radius: 8.5 });
+
+  // Living 3D Shopkeepers inside shops & food carts (zero empty counters!)
+  function addStaticShopkeeper(role, x, y, z, rotY) {
+    const npc = createAnimatedCharacter3D(role);
+    npc.root.position.set(x, y, z);
+    npc.root.rotation.y = rotY;
+    scene.add(npc.root);
+    npcRigs.push(npc);
+    return npc;
+  }
+  addStaticShopkeeper('vendor', 10.6, 0.24, 2.0, -Math.PI / 2);     // Noor Electronics owner
+  addStaticShopkeeper('vendor', 10.1, 0.24, -9.0, -Math.PI / 2);    // Rahim Mama Fuchka vendor
+  addStaticShopkeeper('vendor', 10.6, 0.24, -36.0, -Math.PI / 2);   // Mama Sweets vendor
+  addStaticShopkeeper('vendor', -10.35, 0.24, -100.0, Math.PI / 2); // Chawkbazar Newsstand seller
 
   // 3 Real PointLights for silky FPS
   const streetLights = [];
@@ -752,7 +860,22 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onSteal
   }
 
   addAnimatedCharacter({ id: 'ali', label: 'আলী চাচার সাথে কথা বলো', x: -8.3, y: 0.24, z: 3.5, glowColor: '#f5ae48' });
-  interactables.push({ id: 'radio', label: 'আলী চাচার রেডিও ও ফার্মেসি কোড', obj: new THREE.Object3D(), pos: new THREE.Vector3(-8.4, 1.3, 6.4), radius: 5.2 });
+
+  // Real 3D Vintage Wooden Radio on Ali Chacha's Tea Stall Counter!
+  const radioGroup = new THREE.Group();
+  const rBody = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.28, 0.22), new THREE.MeshStandardMaterial({ color: '#5c2d16', roughness: 0.65 }));
+  radioGroup.add(rBody);
+  const rDial = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.1), new THREE.MeshBasicMaterial({ color: '#fde68a' }));
+  rDial.position.set(0, 0.04, 0.116);
+  radioGroup.add(rDial);
+  const rAntenna = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.48, 6), darkMetal);
+  rAntenna.position.set(0.16, 0.34, -0.04);
+  rAntenna.rotation.z = -0.25;
+  radioGroup.add(rAntenna);
+  radioGroup.position.set(-10.15, 1.32, 5.2);
+  radioGroup.rotation.y = Math.PI / 2;
+  scene.add(radioGroup);
+  interactables.push({ id: 'radio', label: 'আলী চাচার রেডিও ও ফার্মেসি কোড', obj: radioGroup, pos: new THREE.Vector3(-8.4, 1.3, 5.2), radius: 5.5 });
 
   // Jabbar positioned on sidewalk edge (x = -8.1) with Stealth Patrol Torch Cone!
   const jabbarRig = addAnimatedCharacter({
@@ -774,18 +897,28 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onSteal
   jabbarCone.position.set(0, 1.15, 2.7);
   jabbarRig.root.add(jabbarCone);
 
-  interactables.push({ id: 'diary', label: 'সিঁড়ির নিচে পোড়া ডায়েরি দেখো', obj: new THREE.Object3D(), pos: new THREE.Vector3(-8.2, 1.0, -37), radius: 5.5 });
+  // Real 3D Charred Open Diary under the 3-story house stairwell!
+  const diaryGroup = new THREE.Group();
+  const dPage = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.3), new THREE.MeshBasicMaterial({ color: '#fef3c7' }));
+  diaryGroup.add(dPage);
+  diaryGroup.position.set(-9.1, 0.30, -37.2);
+  diaryGroup.rotation.y = 0.4;
+  scene.add(diaryGroup);
+  interactables.push({ id: 'diary', label: 'সিঁড়ির নিচে পোড়া ডায়েরি দেখো', obj: diaryGroup, pos: new THREE.Vector3(-8.4, 0.85, -37.2), radius: 5.5 });
 
   addAnimatedCharacter({
-    id: 'neela', label: 'দোতলার বারান্দায় নীলার সাথে কথা বলো', x: -9.5, y: 4.35, z: -43,
-    glowColor: '#3ec4b6', patrol: [{ x: -9.5, z: -41 }, { x: -9.5, z: -45 }], speed: 0.6,
+    id: 'neela', label: 'দোতলার বারান্দায় নীলার সাথে কথা বলো', x: -9.5, y: 4.35, z: -42.5,
+    glowColor: '#3ec4b6', patrol: [{ x: -9.5, z: -40.8 }, { x: -9.5, z: -43.8 }], speed: 0.6,
   });
-  interactables.push({ id: 'darkroom', label: 'তিনতলার লাল ডার্করুম (ফিল্ম ডেভেলপ)', obj: new THREE.Object3D(), pos: new THREE.Vector3(-8.4, 1.4, -46.5), radius: 6.2 });
+  interactables.push({ id: 'darkroom', label: 'তিনতলার লাল ডার্করুম (ফিল্ম ডেভেলপ)', obj: drTable, pos: new THREE.Vector3(-9.5, 4.9, -45.2), radius: 6.8 });
 
-  addAnimatedCharacter({
-    id: 'sohel', label: 'সোহেলের মুখোমুখি হও (গোডাউন)', x: -3.2, y: 0, z: -87.5,
-    glowColor: '#ef4444', patrol: [{ x: -5.2, z: -87.5 }, { x: -1.8, z: -87.5 }], speed: 0.72,
+  // Sohel stands on the paved warehouse apron (x = -8.6, NOT in traffic!) on his full textured hooded rig with glowing lighter!
+  const sohelRig = addAnimatedCharacter({
+    id: 'sohel', label: 'সোহেলের মুখোমুখি হও (গোডাউন)', x: -8.6, y: 0.24, z: -87.5,
+    glowColor: '#ef4444', patrol: [{ x: -8.6, z: -85.2 }, { x: -8.6, z: -89.8 }], speed: 0.65,
   });
+  sohelRig.root.userData.photoClue = { id: 'photo_sohel', label: 'হুডি পরা সন্দেহভাজন (সোহেল)' };
+  photoTargets.push(sohelRig.root);
 
   // Flat Painted Road Guidance Arrows on Left Carriageway
   const arrowMat = new THREE.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: 0.68, side: THREE.DoubleSide, depthWrite: false });
@@ -946,9 +1079,25 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onSteal
     rickshawInteractItem.label = riding ? 'রিকশা থেকে নামো (R / E)' : 'কাদের মিয়ার রিকশায় ওঠো (R)';
 
     if (!riding) {
-      camera.position.x = Math.max(-9.2, Math.min(9.2, camera.position.x));
-      camera.position.z = Math.max(-114, Math.min(13, camera.position.z));
-      camera.position.y = 1.72 + Math.sin(t * 2.1) * 0.012;
+      // Player AABB collision against outer walls, 2nd-floor balcony bounds & center median divider!
+      if (onBalcony) {
+        camera.position.x = Math.max(-10.1, Math.min(-8.6, camera.position.x));
+        camera.position.z = Math.max(-46.6, Math.min(-39.6, camera.position.z));
+      } else {
+        camera.position.x = Math.max(-9.5, Math.min(9.5, camera.position.x));
+        camera.position.z = Math.max(-114, Math.min(13, camera.position.z));
+        // Keep player from walking straight through the center median divider curb & trees!
+        if (camera.position.z > -106 && camera.position.z < 11 && Math.abs(camera.position.x) < 0.72) {
+          camera.position.x = camera.position.x < 0 ? -0.72 : 0.72;
+        }
+      }
+      camera.position.y = playerBaseY + Math.sin(t * 2.1) * 0.012;
+    }
+
+    // First-person phone hand subtle bob when flashlight is ON
+    fpPhoneHand.visible = flashlightOn && !riding;
+    if (fpPhoneHand.visible) {
+      fpPhoneHand.position.y = -0.28 + Math.sin(t * 2.6) * 0.008;
     }
 
     // Cinematic Dialogue Camera Auto-Frame & Smooth FOV Zoom!
@@ -1004,36 +1153,50 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onSteal
     boat.position.y = 0.08 + Math.sin(t * 1.6) * 0.08;
     boat.rotation.z = Math.sin(t * 1.1) * 0.03;
 
-    // Dynamic Storm Escalation & Periodic Lightning Flash!
+    // Dynamic Storm Escalation, Lightning & True Ending LIVE 3D DAWN SUNRISE!
     const stormRatio = Math.min(1, loopMinutes / 44);
-    const rainSpeed = 19 + stormRatio * 14;
-    rainMat.opacity = 0.25 + stormRatio * 0.22;
-    const rArr = rainGeo.attributes.position.array;
-    for (let i = 0; i < rainCount; i++) {
-      const dy = rainSpeed * dt;
-      rArr[i * 6 + 1] -= dy;
-      rArr[i * 6 + 4] -= dy;
-      if (rArr[i * 6 + 4] < 0) {
-        rArr[i * 6 + 1] = 15.5;
-        rArr[i * 6 + 4] = 16.05;
-      }
-    }
-    rainGeo.attributes.position.needsUpdate = true;
-
-    if (!lightsOff && loopMinutes >= 10) {
-      lightningTimer -= dt;
-      if (lightningTimer <= 0) {
-        lightningFlash = 1.0;
-        lightningTimer = 19 + Math.random() * 14 - stormRatio * 7;
-        onLightning?.();
-      }
-    }
-    if (lightningFlash > 0) {
-      lightningFlash = Math.max(0, lightningFlash - dt * 4.5);
-      scene.background.setHex(lightningFlash > 0.45 ? flashSkyHex : baseSkyHex);
-      moonLight.intensity = 1.08 + lightningFlash * 2.4;
+    if (sunriseActive) {
+      sunriseProgress = Math.min(1, sunriseProgress + dt * 0.36);
+      const dawnColor = new THREE.Color('#111e36').lerp(new THREE.Color('#f59e0b'), Math.min(1, sunriseProgress * 1.4));
+      if (sunriseProgress > 0.5) dawnColor.lerp(new THREE.Color('#60a5fa'), (sunriseProgress - 0.5) * 1.6);
+      scene.background.copy(dawnColor);
+      scene.fog.color.copy(dawnColor);
+      moonLight.color.set('#fde68a');
+      moonLight.intensity = 1.08 + sunriseProgress * 2.1;
+      hemiLight.intensity = 1.38 + sunriseProgress * 0.9;
+      rainMat.opacity = Math.max(0, 0.25 * (1 - sunriseProgress * 1.8));
+      moonDisc.position.y = Math.max(18, 48 - sunriseProgress * 18);
+      moonDisc.material.color.set('#fef08a');
     } else {
-      moonLight.intensity = 1.08;
+      const rainSpeed = 19 + stormRatio * 14;
+      rainMat.opacity = 0.25 + stormRatio * 0.22;
+      const rArr = rainGeo.attributes.position.array;
+      for (let i = 0; i < rainCount; i++) {
+        const dy = rainSpeed * dt;
+        rArr[i * 6 + 1] -= dy;
+        rArr[i * 6 + 4] -= dy;
+        if (rArr[i * 6 + 4] < 0) {
+          rArr[i * 6 + 1] = 15.5;
+          rArr[i * 6 + 4] = 16.05;
+        }
+      }
+      rainGeo.attributes.position.needsUpdate = true;
+
+      if (!lightsOff && loopMinutes >= 10) {
+        lightningTimer -= dt;
+        if (lightningTimer <= 0) {
+          lightningFlash = 1.0;
+          lightningTimer = 19 + Math.random() * 14 - stormRatio * 7;
+          onLightning?.();
+        }
+      }
+      if (lightningFlash > 0) {
+        lightningFlash = Math.max(0, lightningFlash - dt * 4.5);
+        scene.background.setHex(lightningFlash > 0.45 ? flashSkyHex : baseSkyHex);
+        moonLight.intensity = 1.08 + lightningFlash * 2.4;
+      } else {
+        moonLight.intensity = 1.08;
+      }
     }
 
     // Tea kettle steam
@@ -1044,9 +1207,9 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onSteal
     }
     steamGeo.attributes.position.needsUpdate = true;
 
-    // Streetlight flicker (intensifies dramatically after 10:36 PM!)
+    // Streetlight flicker (off during blackout or peaceful morning sunrise!)
     streetLights.forEach((sl) => {
-      if (lightsOff) {
+      if (lightsOff || sunriseActive) {
         sl.light.intensity = 0;
       } else if (loopMinutes >= 36) {
         const surge = Math.sin(t * 17 + sl.idx * 3.1) > 0.72 ? 0.35 : 1.0;
@@ -1056,16 +1219,19 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onSteal
       }
     });
 
-    // Jabbar Stealth Patrol Cone Detection (active from Loop 2+ when Jabbar isn't an ally)
-    const stealthActive = (loopNum >= 2 || loopMinutes >= 14) && !jabbarAlly && !lightsOff;
+    // Jabbar Stealth Patrol Cone Detection (fixed: hiding under wider awnings works + no instant 180° back-spin!)
+    const stealthActive = (loopNum >= 2 || loopMinutes >= 14) && !jabbarAlly && !lightsOff && !sunriseActive;
+    const hiddenUnderAwning = Math.abs(camera.position.x) > 8.35 && !flashlightOn && !onBalcony;
+    if (hiddenUnderAwning !== lastStealthHidden) {
+      lastStealthHidden = hiddenUnderAwning;
+      onStealthStateChange?.(hiddenUnderAwning && stealthActive);
+    }
     jabbarCone.visible = stealthActive;
     stealthCooldown = Math.max(0, stealthCooldown - dt);
-    if (stealthActive && !activeUI && !riding && stealthCooldown <= 0) {
+    if (stealthActive && !activeUI && !riding && !onBalcony && stealthCooldown <= 0) {
       const jp = jabbarRig.root.position;
       toPlayer.set(camera.position.x - jp.x, 0, camera.position.z - jp.z);
       const dist = toPlayer.length();
-      // Hiding under deep shopfront awnings (|x| > 8.75) keeps player hidden in shadow!
-      const hiddenUnderAwning = Math.abs(camera.position.x) > 8.75 && !flashlightOn;
       if (dist > 0.6 && dist < 5.2 && !hiddenUnderAwning) {
         jabbarForward.set(Math.sin(jabbarRig.root.rotation.y), 0, Math.cos(jabbarRig.root.rotation.y));
         toPlayer.normalize();
@@ -1075,6 +1241,9 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onSteal
         }
       }
     }
+
+    // Update living 3D shopkeepers & boatman NPCs
+    npcRigs.forEach((npc) => npc.update(dt, t, null));
 
     // Update characters & nearest interactable
     const liveAmp = soundEngine.getVoiceAmplitude();
@@ -1108,9 +1277,31 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onSteal
       if (traffic.isRiding()) {
         traffic.toggleRide(camera.position);
       }
-      camera.position.set(z.x, 1.72, z.z);
+      onBalcony = zoneId === 'balcony';
+      playerBaseY = z.y || 1.72;
+      camera.position.set(z.x, playerBaseY, z.z);
       yaw = z.yaw;
       pitch = z.pitch;
+    },
+    startSunrise() {
+      sunriseActive = true;
+      sunriseProgress = 0;
+      paused = false;
+      activeUI = true;
+      onBalcony = false;
+      camera.position.set(-1.5, 2.2, -16);
+      yaw = 0.08;
+      pitch = 0.08;
+      soundEngine.playDawnBirds();
+    },
+    detectCameraTarget() {
+      const raycaster = new THREE.Raycaster();
+      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+      const hits = raycaster.intersectObjects(photoTargets, true);
+      if (!hits.length) return null;
+      let obj = hits[0].object;
+      while (obj && !obj.userData?.photoClue) obj = obj.parent;
+      return obj?.userData?.photoClue || null;
     },
     toggleRickshawRide() {
       return traffic.toggleRide(camera.position, (ny, np) => {

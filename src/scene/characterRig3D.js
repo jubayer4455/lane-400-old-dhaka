@@ -140,17 +140,39 @@ export function createAnimatedCharacter3D(role) {
       roughness: 0.42, // rain-dampened sheen
     },
     sohel: {
-      heightScale: 1.02,
-      skin: '#916044',
-      topTex: makeClothTexture('#1b221e', null, 'plain'), // wet dark olive/black raincoat
-      bottomTex: makeClothTexture('#111417', null, 'plain'),
+      heightScale: 1.03,
+      skin: '#9c6848',
+      topTex: makeClothTexture('#222e28', '#141a17', 'shirt'), // textured rain-dampened olive/charcoal raincoat
+      bottomTex: makeClothTexture('#161b22', null, 'plain'),
       hairColor: '#0e0f11',
       hooded: true,
       hasBurnScar: true,
       hasBracelet: true,
       hasLighter: true,
       isCoat: true,
-      roughness: 0.24, // very wet raincoat sheen!
+      roughness: 0.34,
+    },
+    vendor: {
+      heightScale: 0.97,
+      skin: '#926042',
+      topTex: makeClothTexture('#7c2d12', '#fde68a', 'shirt'),
+      bottomTex: makeClothTexture('#1e3a5f', '#e2e8f0', 'lungi'),
+      hairColor: '#18181b',
+      mustache: true,
+      hasTupi: true,
+      isSkirt: true,
+      roughness: 0.65,
+    },
+    majhi: {
+      heightScale: 0.94,
+      skin: '#7e4e34',
+      topTex: makeClothTexture('#5c3d28', '#78350f', 'plain'),
+      bottomTex: makeClothTexture('#1e293b', '#94a3b8', 'lungi'),
+      hairColor: '#cbd5e1',
+      beard: 'saltPepper',
+      hasGamcha: true,
+      isSkirt: true,
+      roughness: 0.72,
     },
   };
 
@@ -311,6 +333,25 @@ export function createAnimatedCharacter3D(role) {
   mouth.position.set(0, 0.118, 0.106);
   headPivot.add(mouth);
   rig.mouth = mouth;
+
+  // Facial details: warm skin sheen + visible burn scar decal on Sohel's right cheek!
+  if (s.hasBurnScar) {
+    const scar = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.042, 0.016),
+      new THREE.MeshBasicMaterial({ color: '#7f1d1d', side: THREE.DoubleSide })
+    );
+    scar.position.set(0.044, 0.165, 0.114);
+    scar.rotation.z = -0.35;
+    headPivot.add(scar);
+  }
+  if (s.hasTupi) {
+    const tupi = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.122, 0.075, 16),
+      new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.75 })
+    );
+    tupi.position.set(0, 0.275, -0.004);
+    headPivot.add(tupi);
+  }
 
   // Hair / Beard / Mustache / Raincoat Hood
   if (s.hooded) {
@@ -515,9 +556,12 @@ export function createAnimatedCharacter3D(role) {
       }
     }
 
-    // Face player when speaking or close
+    // Face player ONLY when speaking or when non-stealth character is close!
+    // (Jabbar must NOT magically spin 180° when player sneaks up from behind during patrol!)
+    rig.isPatrolMoving = isMoving;
     const distToPlayer = playerPos ? root.position.distanceTo(playerPos) : 99;
-    if ((rig.speaking || distToPlayer < 4.4) && playerPos) {
+    const allowCloseAutoFace = role !== 'jabbar' && role !== 'sohel';
+    if ((rig.speaking || (allowCloseAutoFace && distToPlayer < 4.4)) && playerPos) {
       const dx = playerPos.x - root.position.x;
       const dz = playerPos.z - root.position.z;
       const targetYaw = Math.atan2(dx, dz);
@@ -618,11 +662,11 @@ export function createAnimatedCharacter3D(role) {
       if (rig.blinkTimer < -0.15) rig.blinkTimer = 2.6 + Math.random() * 3.4;
     }
 
-    // Sohel's flickering lighter flame!
+    // Sohel's glowing lighter flame (warm dramatic illumination on his face & burn scar!)
     if (rig.lighterFlame && rig.lighterLight) {
       const flick = 0.85 + Math.sin(t * 28) * 0.18 + Math.random() * 0.12;
-      rig.lighterFlame.scale.set(0.95, flick, 0.95);
-      rig.lighterLight.intensity = 2.4 * flick;
+      rig.lighterFlame.scale.set(1.15, 1.35 * flick, 1.15);
+      rig.lighterLight.intensity = 5.2 * flick;
     }
   };
 

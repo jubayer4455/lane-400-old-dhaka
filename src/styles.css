@@ -217,8 +217,9 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 #shutter-flash.active { opacity: 0.85; }
 .hud-icon-btn {
   position: relative; background: var(--surface); border: 1px solid var(--border-subtle);
-  color: var(--text); border-radius: var(--radius-sm); padding: 6px 10px;
-  cursor: pointer; font-family: var(--font-bn); font-size: 0.82rem; font-weight: 600;
+  color: var(--text); border-radius: var(--radius-sm); padding: 8px 12px;
+  min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; font-family: var(--font-bn); font-size: 0.84rem; font-weight: 600;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 .hud-icon-btn:hover { border-color: var(--amber); background: rgba(245, 174, 72, 0.22); color: var(--amber); }
@@ -238,8 +239,9 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 }
 #zone-bar button {
   background: transparent; color: #cbd5e1; border: 1px solid transparent;
-  padding: 5px 10px; border-radius: var(--radius-sm); font-family: var(--font-bn);
-  font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+  padding: 8px 12px; min-height: 44px; min-width: 44px;
+  border-radius: var(--radius-sm); font-family: var(--font-bn);
+  font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 #zone-bar button:hover, #zone-bar button.active {
@@ -248,7 +250,7 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 
 /* TOAST */
 #toast-container {
-  position: fixed; bottom: 62px; right: 16px; z-index: 60;
+  position: fixed; bottom: 78px; right: 16px; z-index: 60;
   display: flex; flex-direction: column; gap: 6px; pointer-events: none;
 }
 .toast {
@@ -258,7 +260,7 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 
 /* DIALOGUE BOX */
 #dialogue-box {
-  position: fixed; bottom: 56px; left: 50%; transform: translateX(-50%); z-index: 40;
+  position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%); z-index: 40;
   width: min(920px, 94vw); display: flex; gap: 16px; align-items: stretch;
   background: var(--surface-solid); border: 1px solid var(--border);
   border-radius: var(--radius-md); padding: 14px;
@@ -306,8 +308,8 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 .dlg-continue-wrap { margin-top: 10px; display: flex; justify-content: flex-end; }
 .btn-next {
   background: var(--amber); color: var(--amber-ink); border: none;
-  border-radius: var(--radius-sm); padding: 8px 18px; font-family: var(--font-bn);
-  font-size: 0.94rem; font-weight: 700; cursor: pointer;
+  border-radius: var(--radius-sm); padding: 10px 20px; min-height: 44px; min-width: 96px;
+  font-family: var(--font-bn); font-size: 0.94rem; font-weight: 700; cursor: pointer;
 }
 
 /* MODALS */
@@ -423,11 +425,29 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 
 /* RIDE BANNER, TIMELINE TREE & EPILOGUE 401 */
 #ride-banner {
-  position: fixed; bottom: 54px; left: 50%; transform: translateX(-50%); z-index: 22;
+  position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%); z-index: 22;
   background: var(--surface-solid); border: 1px solid #4ade80; color: #dcfce7;
   padding: 7px 16px; border-radius: var(--radius-sm); font-size: 0.88rem;
 }
 #ride-banner b { color: var(--amber); }
+
+#stealth-badge {
+  position: fixed; top: 96px; left: 50%; transform: translateX(-50%); z-index: 22;
+  background: rgba(16, 46, 38, 0.92); border: 1px solid #34d399; color: #bbf7d0;
+  padding: 6px 14px; border-radius: var(--radius-sm); font-size: 0.84rem; font-weight: 600;
+}
+#sunrise-caption {
+  position: fixed; inset: auto 0 18vh 0; margin: 0 auto; width: max-content; max-width: 90vw;
+  z-index: 65; text-align: center; background: rgba(12, 16, 23, 0.82);
+  border: 1px solid var(--amber); color: #fef08a; padding: 14px 24px;
+  border-radius: var(--radius-md); font-family: var(--font-serif); font-size: 1.25rem;
+}
+.qte-card { max-width: 480px; text-align: center; }
+.qte-card h2 { color: #f87171; font-size: 1.28rem; margin-bottom: 8px; }
+.qte-card p { color: #e2e8f0; font-size: 0.95rem; margin-bottom: 12px; }
+.qte-timer-track { height: 8px; background: rgba(255,255,255,0.14); border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+#qte-timer-bar { height: 100%; width: 100%; transform-origin: left center; transform: scaleX(1); background: #ef4444; transition: transform 0.1s linear; }
+.qte-seconds { font-family: var(--font-mono); color: var(--amber); font-weight: 700; margin-bottom: 14px; }
 
 .subheading-amber { color: var(--amber); font-size: 1rem; margin: 16px 0 8px; }
 .timeline-tree { display: flex; flex-direction: column; gap: 10px; }

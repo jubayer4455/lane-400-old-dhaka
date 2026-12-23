@@ -281,6 +281,28 @@ class SoundEngine {
     });
   }
 
+  playDawnBirds() {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    // Soft uplifting Dhaka dawn birdsong chirps (True Ending sunrise!)
+    [0.0, 0.35, 0.9, 1.22, 1.85, 2.2].forEach((offset, idx) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      const base = idx % 2 === 0 ? 1950 : 2350;
+      osc.frequency.setValueAtTime(base, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(base + 520, now + offset + 0.08);
+      osc.frequency.exponentialRampToValueAtTime(base - 180, now + offset + 0.16);
+      g.gain.setValueAtTime(0.0001, now + offset);
+      g.gain.exponentialRampToValueAtTime(0.045, now + offset + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.22);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.24);
+    });
+  }
+
   playSFX(type) {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;

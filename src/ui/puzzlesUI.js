@@ -143,6 +143,7 @@ export function setupPuzzlesUI(getState, actions) {
             });
             actions.toast('৩টি ডার্করুম ছবি ও গোপন পোলারয়েড ৪০১ উদ্ধার!');
             actions.advanceLoopIfNeeded(4);
+            setTimeout(() => actions.onDarkroomRaid?.(), 2600);
           } else {
             document.getElementById('darkroom-result').textContent = `ধাপ ${step}/3 সম্পন্ন। পরের রাসায়নিক ট্রে বাছাই করো...`;
           }
@@ -201,13 +202,16 @@ export function setupPuzzlesUI(getState, actions) {
           soundEngine.playSFX('clue');
           state.cctvSolved = true;
           actions.addClue('cctv_footage');
-          actions.addLog('সিসিটিভি ফুটেজ উদ্ধার! পোড়া দাগ ও সিলভার ব্রেসলেট = সোহেল!');
+          actions.addClue('rec_old_03');
+          actions.addLog('সিসিটিভি ফুটেজ ও পুরোনো অডিও REC_OLD_03 উদ্ধার! পোড়া দাগ ও সিলভার ব্রেসলেট = সোহেল!');
           document.getElementById('cctv-area').innerHTML = `
             <p style="color:#f5ae48;font-weight:700;margin-bottom:8px;">১৪ নভেম্বর, রাত ১০:৪৩:৫২ PM: ফুটেজ রিকভার হয়েছে!</p>
             <img src="./portraits/cctv_sohel.jpg" alt="সিসিটিভি ফুটেজ: সোহেল মেইন সুইচ কাটছে" style="width:100%;border-radius:6px;border:1px solid #f5ae48;" />
             <p style="color:#f87171;margin-top:8px;font-weight:600;">বড় টুইস্ট: ওটা রাফসান নয়, পোড়া দাগ ও সিলভার ব্রেসলেট দেখে চেনা যাচ্ছে ওটা সোহেল!</p>
           `;
           actions.playCharacterLine('rafsan', 'rafsan_l4_cctv');
+          actions.pushSms('পুরোনো রেকর্ডার (REC_OLD_03)', 'ফোনের রেকর্ডারে ৩ বছর আগের অডিও আনলক হয়েছে: “মেইন সুইচ আমি কাটি নাই—ওটা সোহেল!”');
+          setTimeout(() => actions.playCharacterLine('rafsan', 'rec_old_03_voice'), 5200);
           actions.advanceLoopIfNeeded(5);
         }
       });
