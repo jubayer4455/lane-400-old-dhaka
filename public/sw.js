@@ -1,4 +1,4 @@
-const CACHE = 'lane400-v5';
+const CACHE = 'lane400-v6';
 const PRECACHE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

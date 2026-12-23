@@ -11,63 +11,65 @@ const tmpDir = path.resolve(__dirname, '../.tmp_audio');
 fs.mkdirSync(outDir, { recursive: true });
 fs.mkdirSync(tmpDir, { recursive: true });
 
-// NATURAL HUMAN-SOUNDING BENGALI VOICE PROFILES (v3 — 8 distinct Bangladeshi character timbres!)
+// NATURAL HUMAN-SOUNDING BENGALI VOICE PROFILES (v4 — 8 distinctly separated Bangladeshi character timbres!)
+// Re-balanced base neural voices:
+//   - PradeepNeural (bn-BD): rafsan (young reporter), jabbar (rough deep thug), vendor (brisk bazaar), kader (energetic rickshaw)
+//   - BashkarNeural (bn-IN): ali (warm tea-stall elder), sohel (cold echoing mastermind), majhi (deep river-mist elder)
+//   - NabanitaNeural (bn-BD): neela (young determined woman)
+// Tip: Drop real human recordings (or free EMTIAZZ/bangla-xtts-tts clones via scripts/xtts-clone-voices.mjs) into public/audio/!
 const PROFILES = {
   rafsan: {
     voice: 'bn-BD-PradeepNeural',
-    rate: '+2%',
-    pitch: '+1Hz',
-    ffmpeg: 'highpass=f=85,equalizer=f=240:t=q:w=1.2:g=1.2,equalizer=f=6400:t=q:w=2.0:g=-1.8,lowpass=f=9500,acompressor=threshold=-20dB:ratio=2.0:attack=16:release=140,loudnorm=I=-15:TP=-1.5:LRA=10',
+    rate: '+4%',
+    pitch: '+2Hz',
+    ffmpeg: 'silenceremove=start_periods=1:start_threshold=-46dB,highpass=f=90,equalizer=f=260:t=q:w=1.2:g=1.4,equalizer=f=3200:t=q:w=1.4:g=0.9,equalizer=f=6600:t=q:w=2.0:g=-1.5,lowpass=f=9800,acompressor=threshold=-20dB:ratio=2.0:attack=14:release=120,loudnorm=I=-15:TP=-1.5:LRA=10',
   },
   ali: {
     voice: 'bn-IN-BashkarNeural',
-    rate: '-12%',
+    rate: '-5%',
     pitch: '-7Hz',
-    ffmpeg: 'highpass=f=75,equalizer=f=190:t=q:w=1.1:g=2.4,equalizer=f=6200:t=q:w=2.0:g=-2.4,lowpass=f=7800,acompressor=threshold=-21dB:ratio=2.1:attack=22:release=180,aecho=0.88:0.9:22:0.06,loudnorm=I=-15:TP=-1.5:LRA=10',
+    ffmpeg: 'silenceremove=start_periods=1:start_threshold=-46dB,highpass=f=75,equalizer=f=185:t=q:w=1.1:g=2.6,equalizer=f=1100:t=q:w=1.5:g=0.8,equalizer=f=5900:t=q:w=2.0:g=-2.6,lowpass=f=7600,acompressor=threshold=-21dB:ratio=2.1:attack=20:release=160,aecho=0.88:0.9:18:0.05,loudnorm=I=-15:TP=-1.5:LRA=10',
   },
   neela: {
     voice: 'bn-BD-NabanitaNeural',
-    rate: '-4%',
+    rate: '-1%',
     pitch: '+1Hz',
-    ffmpeg: 'highpass=f=100,equalizer=f=320:t=q:w=1.2:g=1.1,equalizer=f=6800:t=q:w=2.0:g=-2.0,lowpass=f=9200,acompressor=threshold=-21dB:ratio=1.9:attack=16:release=150,aecho=0.88:0.92:20:0.05,loudnorm=I=-15:TP=-1.5:LRA=10',
+    ffmpeg: 'silenceremove=start_periods=1:start_threshold=-46dB,highpass=f=105,equalizer=f=330:t=q:w=1.2:g=1.2,equalizer=f=3600:t=q:w=1.4:g=0.8,equalizer=f=7000:t=q:w=2.0:g=-1.8,lowpass=f=9500,acompressor=threshold=-21dB:ratio=1.9:attack=14:release=140,aecho=0.9:0.92:16:0.04,loudnorm=I=-15:TP=-1.5:LRA=10',
   },
   jabbar: {
     voice: 'bn-BD-PradeepNeural',
-    rate: '+0%',
-    pitch: '-8Hz',
-    ffmpeg: 'highpass=f=72,equalizer=f=165:t=q:w=1.1:g=2.8,equalizer=f=2800:t=q:w=1.3:g=1.4,equalizer=f=6500:t=q:w=2.0:g=-2.0,lowpass=f=8500,acompressor=threshold=-18dB:ratio=2.4:attack=10:release=120,loudnorm=I=-14:TP=-1.5:LRA=9',
+    rate: '+2%',
+    pitch: '-10Hz',
+    ffmpeg: 'silenceremove=start_periods=1:start_threshold=-46dB,highpass=f=68,equalizer=f=150:t=q:w=1.0:g=3.6,equalizer=f=2600:t=q:w=1.2:g=2.0,equalizer=f=6200:t=q:w=2.0:g=-2.2,lowpass=f=8200,acompressor=threshold=-17dB:ratio=2.7:attack=8:release=110,loudnorm=I=-14:TP=-1.5:LRA=9',
   },
   sohel: {
     voice: 'bn-IN-BashkarNeural',
-    rate: '-9%',
-    pitch: '-5Hz',
-    ffmpeg: 'highpass=f=72,equalizer=f=150:t=q:w=1.1:g=2.6,equalizer=f=6000:t=q:w=2.0:g=-2.2,lowpass=f=8200,aecho=0.85:0.88:55:0.11,acompressor=threshold=-20dB:ratio=2.2:attack=14:release=150,loudnorm=I=-15:TP=-1.5:LRA=10',
+    rate: '-4%',
+    pitch: '-4Hz',
+    ffmpeg: 'silenceremove=start_periods=1:start_threshold=-46dB,highpass=f=70,equalizer=f=145:t=q:w=1.1:g=2.8,equalizer=f=2400:t=q:w=1.4:g=1.0,equalizer=f=5800:t=q:w=2.0:g=-2.4,lowpass=f=8000,aecho=0.84:0.86:62:0.14,acompressor=threshold=-20dB:ratio=2.3:attack=14:release=150,loudnorm=I=-15:TP=-1.5:LRA=10',
   },
   majhi: {
-    // 61yo weathered Buriganga boatman — slower, deeper river-mist resonance distinct from Ali Chacha
     voice: 'bn-IN-BashkarNeural',
-    rate: '-16%',
-    pitch: '-11Hz',
-    ffmpeg: 'highpass=f=70,equalizer=f=160:t=q:w=1.1:g=3.0,equalizer=f=5600:t=q:w=2.0:g=-2.8,lowpass=f=7200,aecho=0.86:0.88:68:0.12,acompressor=threshold=-20dB:ratio=2.2:attack=24:release=190,loudnorm=I=-15:TP=-1.5:LRA=10',
+    rate: '-10%',
+    pitch: '-12Hz',
+    ffmpeg: 'silenceremove=start_periods=1:start_threshold=-46dB,highpass=f=68,equalizer=f=155:t=q:w=1.1:g=3.4,equalizer=f=5200:t=q:w=2.0:g=-3.0,lowpass=f=6800,aecho=0.85:0.86:78:0.16,acompressor=threshold=-20dB:ratio=2.2:attack=22:release=180,loudnorm=I=-15:TP=-1.5:LRA=10',
   },
   vendor: {
-    // 46yo lively Old Dhaka street vendor — brisk animated street-bazaar delivery
     voice: 'bn-BD-PradeepNeural',
-    rate: '+7%',
-    pitch: '+4Hz',
-    ffmpeg: 'highpass=f=95,equalizer=f=290:t=q:w=1.2:g=1.5,equalizer=f=3100:t=q:w=1.4:g=1.2,lowpass=f=9200,acompressor=threshold=-19dB:ratio=2.1:attack=12:release=130,loudnorm=I=-15:TP=-1.5:LRA=10',
+    rate: '+9%',
+    pitch: '+5Hz',
+    ffmpeg: 'silenceremove=start_periods=1:start_threshold=-46dB,highpass=f=100,equalizer=f=300:t=q:w=1.2:g=1.6,equalizer=f=3200:t=q:w=1.4:g=1.4,lowpass=f=9400,acompressor=threshold=-19dB:ratio=2.1:attack=10:release=115,loudnorm=I=-15:TP=-1.5:LRA=10',
   },
   kader: {
-    // 39yo energetic Old Dhaka rickshaw puller
-    voice: 'bn-IN-BashkarNeural',
-    rate: '+4%',
-    pitch: '-2Hz',
-    ffmpeg: 'highpass=f=85,equalizer=f=230:t=q:w=1.2:g=1.8,equalizer=f=2900:t=q:w=1.3:g=1.3,lowpass=f=8800,acompressor=threshold=-19dB:ratio=2.2:attack=12:release=130,loudnorm=I=-15:TP=-1.5:LRA=10',
+    voice: 'bn-BD-PradeepNeural',
+    rate: '+11%',
+    pitch: '-3Hz',
+    ffmpeg: 'silenceremove=start_periods=1:start_threshold=-46dB,highpass=f=88,equalizer=f=220:t=q:w=1.2:g=2.1,equalizer=f=2900:t=q:w=1.3:g=1.8,lowpass=f=8600,acompressor=threshold=-18dB:ratio=2.3:attack=10:release=120,loudnorm=I=-15:TP=-1.5:LRA=10',
   },
 };
 
 const PHONE_EXTRA = ',highpass=f=360,lowpass=f=3300';
-const PHONE_IDS = new Set(['neela_l2_sms', 'neela_end_secret', 'epilogue_401']);
+const PHONE_IDS = new Set(['neela_l2_sms', 'neela_l4_call', 'neela_end_secret', 'epilogue_401', 'rec_old_03_voice']);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const forceRegen = process.argv.includes('--force');
 const regenOnly = new Set(

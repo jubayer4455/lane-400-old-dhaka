@@ -167,7 +167,7 @@ function makeBusSideTex() {
   ctx.fillStyle = '#ffffff';
   ctx.font = '700 32px "Hind Siliguri", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('সদরঘাট এক্সপ্রেস • মিরপুর - গুলিস্তান - চকবাজার - সদরঘাট', 512, 206);
+  ctx.fillText('সদরঘাট এক্সপ্রেস - মিরপুর, গুলিস্তান, চকবাজার, সদরঘাট', 512, 206);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -183,12 +183,10 @@ function makeBusRouteBoardTex() {
   ctx.lineWidth = 6;
   ctx.strokeRect(4, 4, 504, 88);
   ctx.fillStyle = '#fde047';
-  ctx.shadowColor = '#f59e0b';
-  ctx.shadowBlur = 10;
   ctx.font = '700 40px "Hind Siliguri", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('৪০০ গলি • চকবাজার • সদরঘাট', 256, 50);
+  ctx.fillText('৪০০ গলি - চকবাজার - সদরঘাট', 256, 50);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;

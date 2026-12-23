@@ -1,5 +1,5 @@
-// পুরান ঢাকার ৪০০ নম্বর গলি — Master Story Data v4.5 (Complete Script v3.1 Fidelity!)
-// 4 Gated Acts • 23 Clues • 12 Key Items • 7 Deductions • 42 Bengali Voice Lines • 6 Endings + Alley 401 Epilogue + 45s Teaser!
+// পুরান ঢাকার ৪০০ নম্বর গলি — Master Story Data v5.0 (Complete Loop 1–5 Fidelity!)
+// 4 Gated Acts | 24 Clues | 12 Key Items | 7 Deductions | 49 Bengali Voice Lines | 6 Endings + Alley 401 Epilogue + 45s Teaser
 
 export const CHARACTERS = {
   rafsan: {
@@ -324,6 +324,13 @@ export const VOICE_SCRIPTS = [
   { id: 'rec_old_03_voice', char: 'rafsan', text: 'যদি কেউ এইটা শোনে, জানবা মেইন সুইচ আমি কাটি নাই! ওই লোকটা সোহেল, নেতার ছোট ভাই! ও আমার জ্যাকেটটা পরছিল যাতে সব দোষ আমার ঘাড়ে পড়ে!' },
   { id: 'teaser_hook', char: 'rafsan', text: 'পুরান ঢাকার এই গলিতে রাত দশটার পর ঢুকলে... সে আর সকাল দেখে না।' },
   { id: 'teaser_end', char: 'rafsan', text: 'পুরান ঢাকার চারশো নম্বর গলি। তুমি কি লুপ ভাঙতে পারবে?' },
+  { id: 'vendor_carrom_01', char: 'vendor', text: 'ভাই, জব্বার টর্চ নিয়া রাস্তায় টহল দিলে, দোকানের ছাউনির নিচে ঢুকে টর্চ নিভায়া রাখবেন। তাইলে ও ধরতে পারবে না!' },
+  { id: 'rafsan_ctrl_ready', char: 'rafsan', text: 'সিসিটিভি আর মেইন সুইচ বক্স এখন আমার নিয়ন্ত্রণে। এবার সিদ্ধান্ত নেওয়ার সময়।' },
+  { id: 'rafsan_l4_wake', char: 'rafsan', text: 'আবার দশটা... কিন্তু এবার আমার মাথাটা পরিষ্কার। আলী চাচার ছেলে ইমরান... এই গলির আসল ক্ষত সেখানেই।' },
+  { id: 'rafsan_l5_wake', char: 'rafsan', text: 'এটাই শেষ লুপ! সব ছবি, সব রসিদ, সব সত্যি এখন আমার হাতে। আজ রাত দশটা চুয়াল্লিশের আগেই সোহেলের খেলা শেষ করতে হবে!' },
+  { id: 'ali_ded_imran', char: 'ali', text: 'ইমরান... ওরা আমার পোলাডারে নকল ওষুধ খাওয়াইছিল! আল্লায় জানে আমি কী কষ্টে ছিলাম। নেও বাপ, মেইন সুইচের মাস্টার চাবি, আজ সব ফাঁস করো!' },
+  { id: 'neela_ded_blast', char: 'neela', text: 'দশটা পনেরোতে প্রথম আগুন, আর দশটা চুয়াল্লিশে প্রমাণ পোড়াতে দ্বিতীয় বিস্ফোরণ! তুমি আসল সত্যিটা ধরে ফেলেছো, রাফসান!' },
+  { id: 'sohel_bad_end', char: 'sohel', text: 'দেরি হয়ে গেছে, রাফসান। পুরান ঢাকার রাত কখনো সকাল হয় না... আবার শুরু করো, প্রথম থেকে।' },
 ];
 
 export const ENDINGS = {
@@ -365,7 +372,7 @@ export const ENDINGS = {
     location: 'টাইম-লুপ (রাত ১০:৪৪ PM)',
     bg: 'radial-gradient(circle at center, rgba(220,38,38,0.42), #050507 75%)',
     text: 'সময় শেষ হয়ে গেল, অথবা ভুল সিদ্ধান্তে মেইন লাইন কেটে গেল। অন্ধকারের পর বিস্ফোরণের তীব্র আলো। ঘড়ির কাঁটা চিরদিনের জন্য ১০:০০ থেকে ১০:৪৪ PM-এর মাঝে লক হয়ে রইল।',
-    voice: 'sohel_l1_kill',
+    voice: 'sohel_bad_end',
   },
   secret: {
     badge: 'Secret Ending',

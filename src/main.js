@@ -1,6 +1,7 @@
 import {
   CHARACTERS,
   CLUES,
+  DEDUCTIONS,
   ITEMS,
   INITIAL_SMS,
   RECOVERED_CHAT_L3,
@@ -317,7 +318,11 @@ function advanceLoopIfNeeded(targetLoop) {
   if (state.loop < targetLoop) {
     state.loop = targetLoop;
     updateHUD();
-    toast(`লুপ ${toBn(state.loop)} আনলক হয়েছে।`);
+    toast(
+      state.loop >= 5
+        ? 'শেষ লুপ (লুপ ৫) আনলক! রাত ১০:৪৪-এর আগে গোডাউন, চকবাজার প্রেস বা বুড়িগঙ্গা ঘাটে চূড়ান্ত সিদ্ধান্ত নাও!'
+        : `লুপ ${toBn(state.loop)} আনলক হয়েছে।`
+    );
     persistSave();
   }
   // Master Script Section 1.খ — Recover 3-year-old chat history on Loop 3+!
@@ -403,10 +408,32 @@ function triggerTimeLoopReset(reasonText, targetLoop = null) {
           persistSave();
           updateHUD();
           addLog('টাইম-লুপ রিসেট! আবার রাত ১০:০০ PM।');
+          const wakeByLoop = {
+            2: {
+              voice: 'rafsan_l2_wake',
+              text: 'অসম্ভব! আমি তো এখনই মারা গেলাম! ঘড়িটা আবার ঠিক রাত ১০:০০ PM!',
+            },
+            3: {
+              voice: 'rafsan_l3_wake',
+              text: 'এই মেয়েটা... আমি তো ওকে চিনি! কিন্তু ওর নাম ভুলে গেলাম কেমনে?',
+            },
+            4: {
+              voice: 'rafsan_l4_wake',
+              text: 'আবার দশটা... কিন্তু এবার আমার মাথাটা পরিষ্কার। আলী চাচার ছেলে ইমরান... এই গলির আসল ক্ষত সেখানেই।',
+            },
+            5: {
+              voice: 'rafsan_l5_wake',
+              text: 'এটাই শেষ লুপ! সব ছবি, সব রসিদ, সব সত্যি এখন আমার হাতে। আজ রাত ১০:৪৪-এর আগেই সোহেলের খেলা শেষ করতে হবে!',
+            },
+          };
+          const wake = wakeByLoop[state.loop] || wakeByLoop[5];
+          if (state.loop >= 5) {
+            toast('শেষ লুপ শুরু! রাত ১০:৪৪-এর আগেই গোডাউন, চকবাজার প্রেস অথবা বুড়িগঙ্গা ঘাটে সিদ্ধান্ত নাও!');
+          }
           startDialogue([{
             speaker: 'rafsan',
-            voice: state.loop >= 3 ? 'rafsan_l3_wake' : 'rafsan_l2_wake',
-            text: state.loop >= 3 ? 'এই মেয়েটা... আমি তো ওকে চিনি! কিন্তু ওর নাম ভুলে গেলাম কেমনে?' : 'অসম্ভব! আমি তো এখনই মারা গেলাম! ঘড়িটা আবার ঠিক রাত ১০:০০ PM!',
+            voice: wake.voice,
+            text: wake.text,
           }]);
         }, 420);
       } else {
@@ -416,7 +443,7 @@ function triggerTimeLoopReset(reasonText, targetLoop = null) {
   }, 2200);
 }
 
-// ALL INTERACTIONS (v3.0: Every shopkeeper, Majhi, Rickshaw puller, Carrom corner & Street Dog voiced/interactive!)
+// ALL INTERACTIONS (v5.0: Every shopkeeper, Majhi, Rickshaw puller, Carrom corner & Street Dog voiced/interactive!)
 function handleInteract(id) {
   if (state.endingActive) return;
 
@@ -433,6 +460,7 @@ function handleInteract(id) {
     soundEngine.playSFX('switch');
     startDialogue([{
       speaker: 'vendor',
+      voice: 'vendor_carrom_01',
       text: 'ক্যারাম বোর্ডের পাশে দাঁড়ানো এক যুবক ফিসফিস করল: “ভাই, জব্বার টর্চ নিয়া রাস্তায় টহল দিলে দোকানের ছাউনির নিচে ঢুকে টর্চ নিভায়া রাখবেন, তাইলে ও ধরতে পারবে না!”',
     }]);
     return;
@@ -479,6 +507,13 @@ function handleInteract(id) {
               label: '[Deduction] চাচা, আমি জানি ইমরানের চিকিৎসার রিপোর্ট বাঁচাতেই দৌড়েছিলেন!', tag: 'সত্য', style: 'secret',
               effect: () => { soundEngine.playGlassBreak(); state.aliTrust = 100; state.aliKeyGiven = true; addItem('switch_key'); },
               next: [{ speaker: 'ali', voice: 'ali_l4_confess', text: 'তুমি... তুমি কে, বাপ? ইমরানের নাম এই গলিতে তিন বছর কেউ মুখে আনে নাই! নেও, মেইন সুইচ বক্সের মাস্টার চাবিটা নেও।' }],
+            }]
+          : []),
+        ...(state.deductions.includes('ded_imran_medicine')
+          ? [{
+              label: '[Deduction] গোডাউনের নকল ওষুধ খেয়েই ইমরান অসুস্থ হয়েছিল, তাই না চাচা?', tag: 'গভীর সত্য', style: 'secret',
+              effect: () => { soundEngine.playGlassBreak(); state.aliTrust = 100; state.aliKeyGiven = true; addItem('switch_key'); addClue('burned_diary'); },
+              next: [{ speaker: 'ali', voice: 'ali_ded_imran', text: 'ইমরান... ওরা আমার পোলাডারে নকল ওষুধ খাওয়াইছিল! আল্লায় জানে আমি কী কষ্টে ছিলাম। নেও বাপ, মেইন সুইচের মাস্টার চাবি, আজ সব ফাঁস করো!' }],
             }]
           : []),
         {
@@ -612,6 +647,13 @@ function handleInteract(id) {
           effect: () => { state.neelaTrust = Math.max(10, state.neelaTrust - 8); world?.triggerCharacterReaction('neela', 'shock', 2.4); },
           next: [{ speaker: 'neela', voice: 'neela_l3_angry', text: 'আমাকে দোষ দিচ্ছো রাফসান? তিন বছর ধরে আমি এই ভাঙা ঘড়ি হাতে সত্যিটা আগলে রেখেছি!' }],
         },
+        ...(state.deductions.includes('ded_double_explosion')
+          ? [{
+              label: '[Deduction] ১০:১৫-তে প্রথম আগুন, আর ১০:৪৪-এ প্রমাণ পোড়াতে দ্বিতীয় বিস্ফোরণ হয়েছিল!', tag: 'সত্য', style: 'secret',
+              effect: () => { state.neelaTrust = 100; addItem('pocket_watch'); addClue('neela_watch_clue'); advanceLoopIfNeeded(3); },
+              next: [{ speaker: 'neela', voice: 'neela_ded_blast', text: 'দশটা পনেরোতে প্রথম আগুন, আর দশটা চুয়াল্লিশে প্রমাণ পোড়াতে দ্বিতীয় বিস্ফোরণ! তুমি আসল সত্যিটা ধরে ফেলেছো, রাফসান!' }],
+            }]
+          : []),
         {
           label: 'ভাঙা ক্যামেরা লেন্সটা দেখাও', tag: 'Evidence', style: 'secret',
           effect: () => { state.neelaTrust = Math.min(100, state.neelaTrust + 28); addItem('pocket_watch'); addClue('neela_watch_clue'); advanceLoopIfNeeded(3); },
@@ -633,7 +675,8 @@ function handleInteract(id) {
     if (state.cctvSolved) {
       startDialogue([{
         speaker: 'rafsan',
-        text: 'সিসিটিভি ও মেইন সুইচ বক্স এখন আমার নিয়ন্ত্রণে।',
+        voice: 'rafsan_ctrl_ready',
+        text: 'সিসিটিভি ও মেইন সুইচ বক্স এখন আমার নিয়ন্ত্রণে। এবার সিদ্ধান্ত নেওয়ার সময়।',
         choices: [
           ...(state.darkroomSolved && state.aliTrust >= 60 && state.neelaTrust >= 55
             ? [{ label: 'মেইন লাইট চালু রেখে পুলিশে সব প্রমাণ লাইভ পাঠাও', tag: 'True Ending', style: 'secret', effect: () => showEnding('true') }]
@@ -662,11 +705,16 @@ function handleInteract(id) {
     addClue('majhi_testimony');
     addItem('ghat_lantern');
     state.aliTrust = Math.min(100, state.aliTrust + 8);
-    const canBoat = state.clues.includes('old_newspaper') && state.neelaTrust >= 55;
+    const canBoat =
+      (state.clues.includes('old_newspaper') && state.neelaTrust >= 55) ||
+      state.deductions.includes('ded_river_smuggling');
     startDialogue([{
       speaker: 'majhi', voice: 'majhi_ghat_01',
       text: 'ওই রাতে নৌকা ভইরা ড্রামগুলা সোহেলই আনছিলো, বাপ। বুড়িগঙ্গার পানি সবই দেখছে... আমি ভয়ে কাউরে কই নাই।',
       choices: [
+        ...(state.deductions.includes('ded_river_smuggling')
+          ? [{ label: '[Deduction] জিলাপির ঠোঙার রসিদ ও তোমার সাক্ষ্যেই পুরো চোরাচালান রুট ফাঁস!', tag: 'Boat Escape', style: 'secret', effect: () => { state.neelaTrust = Math.min(100, state.neelaTrust + 15); showEnding('boat_escape'); } }]
+          : []),
         ...(canBoat
           ? [{ label: 'নীলাকে নিয়ে রহমত মাঝির নৌকায় বুড়িগঙ্গার ওপারে পালিয়ে যাও!', tag: 'Boat Ending', style: 'secret', effect: () => showEnding('boat_escape') }]
           : []),
@@ -689,7 +737,10 @@ function openFinalConfrontation() {
   soundEngine.playSFX('thunder');
 
   const canTrue = state.darkroomSolved && state.cctvSolved && state.aliTrust >= 60 && state.neelaTrust >= 55;
-  const hasMasterDeduction = state.deductions.includes('ded_sohel_mastermind') || state.deductions.includes('ded_twin_jacket');
+  const hasMasterDeduction =
+    state.deductions.includes('ded_sohel_mastermind') ||
+    state.deductions.includes('ded_twin_jacket') ||
+    state.deductions.includes('ded_double_explosion');
   const canSecret = canTrue && state.clues.includes('secret_polaroid') && state.items.includes('secret_sim') && state.clues.includes('fashion_jacket') && state.clues.includes('majhi_testimony');
 
   startDialogue([
@@ -858,7 +909,7 @@ function showEnding(type) {
       <span>সংগৃহীত এন্ডিং: ${toBn(state.discoveredEndings.length)}/৬</span>
       <span>লুপ: ${toBn(state.loop)}</span>
       <span>ক্লু: ${toBn(state.clues.length)}/${toBn(Object.keys(CLUES).length)}</span>
-      <span>উন্মোচিত সত্য: ${toBn(state.deductions.length)}/৫</span>
+      <span>উন্মোচিত সত্য: ${toBn(state.deductions.length)}/${toBn(DEDUCTIONS.length)}</span>
     `;
     const canEpilogue = type === 'true' || type === 'secret' || state.discoveredEndings.length >= 2;
     document.getElementById('btn-epilogue-401')?.classList.toggle('hidden', !canEpilogue);
@@ -1159,7 +1210,11 @@ document.getElementById('btn-inventory').addEventListener('click', (e) => {
   grid.innerHTML = state.items.length
     ? state.items.map((id) => {
         const it = ITEMS[id];
-        const tag = it.memoryLocked || hasWatch ? ' <small style="color:#3ec4b6;">[মেমোরি-লকড]</small>' : '';
+        const tag = hasWatch
+          ? ' <small style="color:#3ec4b6;">[মেমোরি-লকড]</small>'
+          : it.memoryLocked
+            ? ' <small style="color:#f5ae48;">[প্লট-লকড]</small>'
+            : '';
         return `<div class="item-tile"><h4>${it.name}${tag}</h4><p>${it.desc}</p></div>`;
       }).join('')
     : '<p style="color:#94a3b8;">ব্যাগ এখনো খালি।</p>';
@@ -1231,6 +1286,7 @@ document.getElementById('btn-share-card')?.addEventListener('click', () => {
     ending,
     state,
     totalClues: Object.keys(CLUES).length,
+    totalDeductions: DEDUCTIONS.length,
     toBn,
   });
   toast('এন্ডিং শেয়ার কার্ড (JPG) ডাউনলোড হয়েছে!');

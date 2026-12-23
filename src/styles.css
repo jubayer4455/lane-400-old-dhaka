@@ -282,8 +282,9 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 
 /* DIALOGUE BOX */
 #dialogue-box {
-  position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%); z-index: 40;
-  width: min(920px, 94vw); display: flex; gap: 16px; align-items: stretch;
+  position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%); z-index: 45;
+  width: min(920px, 94vw); max-height: 78vh; overflow-y: auto;
+  display: flex; gap: 16px; align-items: stretch;
   background: var(--surface-solid); border: 1px solid var(--border);
   border-radius: var(--radius-md); padding: 14px;
 }
@@ -312,8 +313,8 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 .speaker-role { font-size: 0.8rem; color: var(--muted); }
 .voice-replay-btn {
   background: rgba(255,255,255,0.08); border: 1px solid var(--border-subtle);
-  color: #e2e8f0; border-radius: var(--radius-sm); padding: 4px 10px; font-size: 0.78rem;
-  cursor: pointer; font-family: var(--font-bn);
+  color: #e2e8f0; border-radius: var(--radius-sm); padding: 8px 12px; min-height: 44px;
+  font-size: 0.82rem; cursor: pointer; font-family: var(--font-bn);
 }
 .voice-replay-btn:hover { border-color: var(--amber); color: var(--amber); }
 .dialogue-text { font-size: 1.04rem; line-height: 1.6; color: #f8fafc; min-height: 44px; }
@@ -353,7 +354,8 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 .panel-note { color: var(--muted); font-size: 0.88rem; margin-bottom: 12px; }
 .modal-close {
   background: rgba(255,255,255,0.08); border: 1px solid var(--border-subtle);
-  color: #fff; border-radius: var(--radius-sm); padding: 5px 12px; cursor: pointer; font-family: var(--font-bn);
+  color: #fff; border-radius: var(--radius-sm); padding: 8px 14px; min-height: 44px;
+  cursor: pointer; font-family: var(--font-bn);
 }
 
 /* PHONE */
@@ -366,7 +368,8 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 .phone-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .phone-tab {
   background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid transparent;
-  border-radius: var(--radius-sm); padding: 7px 4px; font-family: var(--font-bn); font-size: 0.8rem; cursor: pointer;
+  border-radius: var(--radius-sm); padding: 8px 4px; min-height: 44px;
+  font-family: var(--font-bn); font-size: 0.8rem; cursor: pointer;
 }
 .phone-tab.active { background: var(--amber); color: var(--amber-ink); font-weight: 700; }
 .phone-content {

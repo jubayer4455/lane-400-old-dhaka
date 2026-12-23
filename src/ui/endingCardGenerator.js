@@ -1,6 +1,6 @@
 // Social-Shareable 1200x630 Bengali Ending Poster Card Generator (downloads crisp JPG!)
 
-export async function downloadEndingShareCard({ ending, state, totalClues, toBn }) {
+export async function downloadEndingShareCard({ ending, state, totalClues, totalDeductions = 7, toBn }) {
   const c = document.createElement('canvas');
   c.width = 1200;
   c.height = 630;
@@ -41,7 +41,7 @@ export async function downloadEndingShareCard({ ending, state, totalClues, toBn 
   // Kicker & Game Title
   ctx.fillStyle = '#3ec4b6';
   ctx.font = '700 24px "Hind Siliguri", sans-serif';
-  ctx.fillText('পুরান ঢাকার ৪০০ নম্বর গলি • LANE 400: OLD DHAKA (v3.0)', 64, 86);
+  ctx.fillText('পুরান ঢাকার ৪০০ নম্বর গলি | LANE 400: OLD DHAKA (v5.0)', 64, 86);
 
   // Ending Badge pill
   ctx.fillStyle = '#f5ae48';
@@ -95,7 +95,7 @@ export async function downloadEndingShareCard({ ending, state, totalClues, toBn 
       ctx.drawImage(snapImg, 12, 12, 286, 194);
       ctx.fillStyle = '#0f172a';
       ctx.font = '700 18px "Hind Siliguri", sans-serif';
-      ctx.fillText(`রাফসানের DSLR স্ন্যাপ • ${state.userPhotos[0].time}`, 16, 232);
+      ctx.fillText(`রাফসানের DSLR স্ন্যাপ - ${state.userPhotos[0].time}`, 16, 232);
       ctx.restore();
     } catch {
       // ignore snapshot embed failure
@@ -113,7 +113,7 @@ export async function downloadEndingShareCard({ ending, state, totalClues, toBn 
     `এন্ডিং ট্রফি: ${toBn(state.discoveredEndings.length)}/৬`,
     `লুপ সংখ্যা: ${toBn(state.loop)}`,
     `সংগৃহীত ক্লু: ${toBn(state.clues.length)}/${toBn(totalClues)}`,
-    `প্রমাণিত সত্য: ${toBn(state.deductions.length)}/৫`,
+    `প্রমাণিত সত্য: ${toBn(state.deductions.length)}/${toBn(totalDeductions)}`,
   ];
   ctx.fillStyle = '#fde68a';
   ctx.font = '700 24px "Hind Siliguri", sans-serif';
