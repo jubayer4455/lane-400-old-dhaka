@@ -2,19 +2,19 @@
 <html lang="bn">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5ae48" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>পুরান ঢাকার ৪০০ নম্বর গলি | Lane 400: Old Dhaka</title>
+  <title>পুরান ঢাকার ৪০০ নম্বর গলি — Lane 400</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/src/styles.css" />
+  <link rel="stylesheet" href="./src/styles.css" />
 </head>
 <body>
-  <canvas id="game-canvas"></canvas>
+  <canvas id="game-canvas" aria-label="পুরান ঢাকার ৪০০ নম্বর গলি 3D বিশ্ব"></canvas>
 
   <div id="rain-vignette" class="overlay-fx"></div>
   <div id="danger-flash" class="overlay-fx"></div>
@@ -26,29 +26,28 @@
     <div class="rewind-label">সময় উল্টো ঘুরছে...</div>
   </div>
 
+  <!-- TITLE SCREEN (Offline App Start) -->
   <section id="title-screen" class="screen active">
-    <div class="title-bg" style="background: linear-gradient(90deg, rgba(6,8,14,0.90) 0%, rgba(6,8,14,0.52) 55%, rgba(6,8,14,0.80) 100%), url('./portraits/keyart.jpg') center/cover no-repeat, radial-gradient(circle at 70% 40%, #3b240b, #07090d 70%);"></div>
-    <div class="title-rain-lines"></div>
+    <div class="title-bg" style="background: linear-gradient(90deg, rgba(7,10,16,0.94) 0%, rgba(7,10,16,0.62) 55%, rgba(7,10,16,0.86) 100%), url('./portraits/keyart.jpg') center/cover no-repeat, #0b1018;"></div>
     <div class="title-content">
-      <div class="title-badge">টাইম-লুপ ডিটেকটিভ থ্রিলার • পুরান ঢাকা</div>
-      <h1 class="game-title">পুরান ঢাকার<br /><span class="title-accent">৪০০ নম্বর গলি</span></h1>
-      <p class="game-subtitle">“রাত ১০:৪৪ হওয়ার আগে যদি সত্যিটা না বের করো, গলিটা আর কখনো সকাল দেখবে না।”</p>
+      <div class="title-kicker">পুরান ঢাকার টাইম-লুপ ডিটেকটিভ থ্রিলার</div>
+      <h1 class="game-title">পুরান ঢাকার<br />৪০০ নম্বর গলি</h1>
+      <p class="game-subtitle">“রাত ১০:৪৪ হওয়ার আগে পুরো শহরের দোকান, পত্রিকা স্টল ও বুড়িগঙ্গা ঘাটের সূত্র মেলাও—নইলে এই রাত আর কখনো শেষ হবে না।”</p>
+      <div id="save-summary" class="save-summary hidden"></div>
       <div class="title-actions">
-        <button id="btn-start" class="btn-primary">
-          <span>খেলা শুরু করো</span>
-          <small>হেডফোন লাগিয়ে খেললে সেরা অভিজ্ঞতা পাবে</small>
-        </button>
+        <button id="btn-continue" class="btn-primary hidden">আগের খেলা চালিয়ে যাও</button>
+        <button id="btn-start" class="btn-primary">নতুন খেলা শুরু করো</button>
         <button id="btn-controls-toggle" class="btn-ghost">কন্ট্রোল গাইড</button>
       </div>
       <div id="controls-guide" class="controls-guide hidden">
-        <span><b>W A S D / Arrows</b> হাঁটা</span>
+        <span><b>W A S D</b> হাঁটা</span>
         <span><b>মাউস ড্র্যাগ</b> চারপাশে দেখা</span>
-        <span><b>E / ক্লিক</b> ইন্টার‍্যাক্ট</span>
+        <span><b>E</b> ইন্টার‍্যাক্ট</span>
         <span><b>P</b> ফোন</span>
         <span><b>C</b> ক্লু-বোর্ড</span>
-        <span><b>I</b> ইনভেন্টরি</span>
+        <span><b>I</b> ব্যাগ</span>
       </div>
-      <div class="title-credits">বাংলা ভয়েস অ্যাক্টিং • 3D ওয়েট-নাইট ওল্ড ঢাকা • ৫টি লুপ • ৪টি এন্ডিং</div>
+      <p class="title-footnote">বাংলা ভয়েস, ৪টি অধ্যায়, ৯টি লোকেশন, ৬টি ভিন্ন এন্ডিং, লোকাল অফলাইন সেভ।</p>
     </div>
   </section>
 
@@ -58,70 +57,70 @@
     <span id="interact-label">কথা বলো</span>
   </div>
 
+  <!-- TOP HUD -->
   <header id="hud-top" class="hidden">
-    <div class="hud-clock-card">
-      <div class="loop-pill" id="hud-loop">লুপ #১</div>
-      <div class="clock-time" id="hud-clock">১০:০০ PM</div>
-      <div class="countdown-bar-wrap"><div id="countdown-bar"></div></div>
+    <div class="hud-left-stack">
+      <div class="hud-clock-card">
+        <div class="loop-line"><span id="hud-loop">লুপ ১</span><span id="hud-act">অধ্যায় ১</span></div>
+        <div class="clock-time" id="hud-clock">১০:০০ PM</div>
+        <div class="countdown-bar-wrap"><div id="countdown-bar"></div></div>
+      </div>
+      <div class="trust-strip">
+        <div class="trust-chip">
+          <span>আলী চাচা</span>
+          <div class="mini-bar"><div id="bar-ali"></div></div>
+        </div>
+        <div class="trust-chip">
+          <span>নীলা</span>
+          <div class="mini-bar"><div id="bar-neela"></div></div>
+        </div>
+        <div class="trust-chip danger">
+          <span>জব্বার সন্দেহ</span>
+          <div class="mini-bar"><div id="bar-jabbar"></div></div>
+        </div>
+      </div>
     </div>
+
     <div class="hud-objective" id="hud-objective">
       <span class="obj-tag">বর্তমান লক্ষ্য</span>
-      <span id="obj-text">আলী ভাইয়ের চা স্টলে কথা বলো</span>
+      <span id="obj-text">আলী চাচা ও নূর ইলেকট্রনিক্সে কথা বলো</span>
     </div>
-    <div class="hud-tools">
-      <button id="btn-phone" class="hud-icon-btn" title="ফোন (P)">
-        <span class="icon">📱</span>
-        <span class="btn-label">ফোন</span>
-        <span id="phone-badge" class="badge hidden">1</span>
-      </button>
-      <button id="btn-clueboard" class="hud-icon-btn" title="ক্লু-বোর্ড (C)">
-        <span class="icon">🧩</span>
-        <span class="btn-label">ক্লু-বোর্ড</span>
-      </button>
-      <button id="btn-inventory" class="hud-icon-btn" title="ইনভেন্টরি (I)">
-        <span class="icon">🎒</span>
-        <span class="btn-label">ব্যাগ</span>
-      </button>
-      <button id="btn-mute" class="hud-icon-btn" title="সাউন্ড চালু/বন্ধ">
-        <span class="icon" id="mute-icon">🔊</span>
-      </button>
-      <button id="btn-quality" class="hud-icon-btn" title="গ্রাফিক্স মোড বদলাও">
-        <span id="quality-label">⚡ স্মুথ</span>
-      </button>
+
+    <!-- TOP-RIGHT: CIRCULAR GTA MINIMAP RADAR + COMPACT TOOLS -->
+    <div class="hud-right-stack">
+      <div class="radar-wrap">
+        <canvas id="minimap-canvas" width="136" height="136" aria-label="পুরান ঢাকার মিনিম্যাপ রাডার"></canvas>
+        <div id="radar-dist" class="radar-dist">লক্ষ্য: আলী চাচা</div>
+      </div>
+      <div class="hud-tools">
+        <button id="btn-phone" class="hud-icon-btn" title="ফোন (P)">ফোন <span id="phone-badge" class="badge hidden">1</span></button>
+        <button id="btn-clueboard" class="hud-icon-btn" title="ক্লু-বোর্ড (C)">ক্লু-বোর্ড</button>
+        <button id="btn-inventory" class="hud-icon-btn" title="ব্যাগ (I)">ব্যাগ</button>
+        <button id="btn-mute" class="hud-icon-btn" title="সাউন্ড চালু বা বন্ধ"><span id="mute-icon">সাউন্ড</span></button>
+        <button id="btn-quality" class="hud-icon-btn" title="গ্রাফিক্স মোড"><span id="quality-label">স্মুথ</span></button>
+      </div>
     </div>
   </header>
 
-  <div id="trust-strip" class="hidden">
-    <div class="trust-chip">
-      <span>আলী চাচা</span>
-      <div class="mini-bar"><div id="bar-ali" style="width:45%"></div></div>
-    </div>
-    <div class="trust-chip">
-      <span>নীলা</span>
-      <div class="mini-bar"><div id="bar-neela" style="width:40%"></div></div>
-    </div>
-    <div class="trust-chip danger">
-      <span>জব্বার ভয়/সন্দেহ</span>
-      <div class="mini-bar"><div id="bar-jabbar" style="width:30%"></div></div>
-    </div>
-  </div>
-
-  <nav id="zone-bar" class="hidden">
-    <button data-zone="tea">১. আলী ভাইয়ের চা স্টল</button>
-    <button data-zone="alley">২. ৪০০ নম্বর গলি</button>
-    <button data-zone="house">৩. তিনতলা বাড়ি</button>
-    <button data-zone="pharmacy">৪. মায়া ফার্মেসি</button>
-    <button data-zone="control">৫. কন্ট্রোল রুম</button>
-    <button data-zone="climax">৬. শেষ মাথা</button>
-    <button data-zone="chawkbazar">৭. চকবাজার মোড়</button>
-    <button data-zone="ghat">৮. বুড়িগঙ্গা ঘাট</button>
+  <!-- 9-ZONE COMPACT CITY NAVIGATION BAR -->
+  <nav id="zone-bar" class="hidden" aria-label="পুরান ঢাকার এলাকা">
+    <button data-zone="tea">চা স্টল</button>
+    <button data-zone="alley">সড়ক মোড়</button>
+    <button data-zone="shops">দোকানপাট</button>
+    <button data-zone="house">তিনতলা বাড়ি</button>
+    <button data-zone="pharmacy">মায়া ফার্মেসি</button>
+    <button data-zone="control">কন্ট্রোল রুম</button>
+    <button data-zone="climax">গোডাউন</button>
+    <button data-zone="chawkbazar">চকবাজার</button>
+    <button data-zone="ghat">বুড়িগঙ্গা ঘাট</button>
   </nav>
 
-  <div id="toast-container"></div>
+  <div id="toast-container" aria-live="polite"></div>
 
-  <section id="dialogue-box" class="hidden">
+  <!-- DIALOGUE BOX -->
+  <section id="dialogue-box" class="hidden" aria-label="সংলাপ">
     <div class="dialogue-portrait-wrap">
-      <img id="dlg-portrait" src="./portraits/ali_chacha.jpg" alt="" />
+      <img id="dlg-portrait" src="./portraits/ali_chacha.jpg" alt="বক্তার পোর্ট্রেট" />
       <div class="portrait-status" id="dlg-voice-indicator">
         <span></span><span></span><span></span><span></span>
       </div>
@@ -130,104 +129,113 @@
       <div class="dialogue-header">
         <div>
           <span id="dlg-speaker" class="speaker-name">আলী চাচা</span>
-          <span id="dlg-role" class="speaker-role">চায়ের দোকানদার • বয়স ৫৮</span>
+          <span id="dlg-role" class="speaker-role">চায়ের দোকানদার</span>
         </div>
-        <button id="btn-replay-voice" class="voice-replay-btn" title="ভয়েস আবার শোনো">🔊 আবার শোনো</button>
+        <button id="btn-replay-voice" class="voice-replay-btn">আবার শোনো</button>
       </div>
       <p id="dlg-text" class="dialogue-text"></p>
       <div id="dlg-choices" class="dialogue-choices"></div>
       <div id="dlg-continue-wrap" class="dlg-continue-wrap hidden">
-        <button id="btn-dlg-next" class="btn-next">পরবর্তী ▸</button>
+        <button id="btn-dlg-next" class="btn-next">পরবর্তী</button>
       </div>
     </div>
   </section>
 
-  <div id="phone-modal" class="modal hidden">
+  <!-- SMARTPHONE MODAL -->
+  <div id="phone-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="ফোন">
     <div class="phone-frame">
       <div class="phone-notch">
         <span id="phone-time">১০:০০</span>
-        <span>📶 4G</span>
+        <span>অফলাইন</span>
       </div>
       <div class="phone-tabs">
         <button class="phone-tab active" data-tab="messages">মেসেজ</button>
         <button class="phone-tab" data-tab="camera">ক্যামেরা</button>
         <button class="phone-tab" data-tab="recorder">রেকর্ডার</button>
-        <button class="phone-tab" data-tab="log">লুপ লগ</button>
+        <button class="phone-tab" data-tab="log">লগ</button>
       </div>
       <div id="phone-content" class="phone-content"></div>
-      <button class="modal-close" data-close="phone-modal">বন্ধ করো ✕</button>
+      <button class="modal-close" data-close="phone-modal">বন্ধ করো</button>
     </div>
   </div>
 
-  <div id="inventory-modal" class="modal hidden">
+  <!-- INVENTORY MODAL -->
+  <div id="inventory-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="ইনভেন্টরি">
     <div class="panel-card">
       <div class="panel-head">
-        <h2>🎒 ইনভেন্টরি ও সংগৃহীত প্রমাণ</h2>
-        <button class="modal-close" data-close="inventory-modal">✕</button>
+        <h2>সংগৃহীত জিনিসপত্র</h2>
+        <button class="modal-close" data-close="inventory-modal">বন্ধ করো</button>
       </div>
       <div id="inventory-grid" class="inventory-grid"></div>
     </div>
   </div>
 
-  <div id="clueboard-modal" class="modal hidden">
-    <div class="panel-card clue-card">
+  <!-- CLUE BOARD MODAL -->
+  <div id="clueboard-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="ক্লু-বোর্ড">
+    <div class="panel-card">
       <div class="panel-head">
-        <h2>🧩 ডিটেকটিভ ক্লু-বোর্ড <small>(দুটি ক্লু সিলেক্ট করে লাল সুতো দিয়ে জোড়া লাগাও)</small></h2>
-        <button class="modal-close" data-close="clueboard-modal">✕</button>
+        <h2>ডিটেকটিভ ক্লু-বোর্ড</h2>
+        <button class="modal-close" data-close="clueboard-modal">বন্ধ করো</button>
       </div>
+      <p class="panel-note">দুটি সম্পর্কিত ক্লু সিলেক্ট করলে নতুন সত্য উন্মোচিত হবে।</p>
       <div id="clue-grid" class="clue-grid"></div>
       <div id="deduction-list" class="deduction-list"></div>
     </div>
   </div>
 
-  <div id="puzzle-modal" class="modal hidden">
+  <!-- PUZZLE MODAL -->
+  <div id="puzzle-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="পাজল">
     <div class="panel-card puzzle-card">
       <div class="panel-head">
         <h2 id="puzzle-title">পাজল</h2>
-        <button class="modal-close" data-close="puzzle-modal">✕</button>
+        <button class="modal-close" data-close="puzzle-modal">বন্ধ করো</button>
       </div>
       <div id="puzzle-body"></div>
     </div>
   </div>
 
-  <div id="evidence-modal" class="modal hidden">
+  <!-- EVIDENCE PHOTO VIEWER -->
+  <div id="evidence-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="প্রমাণ ছবি">
     <div class="panel-card evidence-card">
       <div class="panel-head">
         <h2 id="evidence-title">প্রমাণ</h2>
-        <button class="modal-close" data-close="evidence-modal">✕</button>
+        <button class="modal-close" data-close="evidence-modal">বন্ধ করো</button>
       </div>
-      <img id="evidence-img" src="" alt="" />
+      <img id="evidence-img" src="./portraits/keyart.jpg" alt="সংগৃহীত প্রমাণ ছবি" />
       <p id="evidence-caption"></p>
     </div>
   </div>
 
+  <!-- ENDING SCREEN -->
   <section id="ending-screen" class="screen hidden">
     <div id="ending-bg" class="ending-bg"></div>
     <div class="ending-content">
       <div id="ending-badge" class="ending-badge">এন্ডিং</div>
       <h1 id="ending-title">নতুন সকাল</h1>
+      <p id="ending-location" class="ending-location"></p>
       <p id="ending-text"></p>
       <div id="ending-stats" class="ending-stats"></div>
-      <div class="title-actions">
-        <button id="btn-play-again" class="btn-primary">আবার শুরু করো (অন্য এন্ডিং খুঁজো)</button>
-        <button id="btn-continue-secret" class="btn-ghost hidden">লুপে ফিরে যাও</button>
+      <div class="title-actions" style="justify-content:center;">
+        <button id="btn-play-again" class="btn-primary">আবার খেলো (অন্য এন্ডিং খুঁজো)</button>
+        <button id="btn-reset-save" class="btn-ghost">নতুন করে সব রিসেট করো</button>
       </div>
     </div>
   </section>
 
+  <!-- MOBILE CONTROLS -->
   <div id="mobile-controls" class="hidden">
     <div class="dpad">
-      <button data-move="forward">▲</button>
+      <button data-move="forward" aria-label="সামনে যাও">▲</button>
       <div class="dpad-mid">
-        <button data-move="left">◀</button>
-        <button data-move="interact" class="dpad-e">E</button>
-        <button data-move="right">▶</button>
+        <button data-move="left" aria-label="বামে যাও">◀</button>
+        <button data-move="interact" class="dpad-e" aria-label="ইন্টার‍্যাক্ট">E</button>
+        <button data-move="right" aria-label="ডানে যাও">▶</button>
       </div>
-      <button data-move="backward">▼</button>
+      <button data-move="backward" aria-label="পিছনে যাও">▼</button>
     </div>
   </div>
 
-  <script type="module" src="/src/main.js"></script>
+  <script type="module" src="./src/main.js"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>পুরান ঢাকার ৪০০ নম্বর গলি — অফলাইন 3D থ্রিলার অ্যাপ</title>
+  <meta name="description" content="পুরান ঢাকার টাইম-লুপ ডিটেকটিভ থ্রিলার 3D গেম। বাংলা ভয়েস, ব্যস্ত ঢাকার রাস্তা, ৬টি ভিন্ন এন্ডিং ও অফলাইন সেভ। Android APK ডাউনলোড করো।" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --surface: #141923;
+      --border: rgba(255, 255, 255, 0.14);
+      --amber: #f5ae48;
+      --amber-ink: #0a0d12;
+      --teal: #3ec4b6;
+      --text: #eef1f5;
+      --muted: #a4aebd;
+      --font-bn: 'Hind Siliguri', system-ui, sans-serif;
+      --font-serif: 'Noto Serif Bengali', serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: var(--font-bn); line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; }
+      html { scroll-behavior: auto; }
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+    /* NAV */
+    nav {
+      border-bottom: 1px solid var(--border);
+      background: rgba(12, 15, 20, 0.96);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .nav-in {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; min-height: 62px; flex-wrap: wrap;
+    }
+    .brand { font-family: var(--font-serif); font-size: 1.18rem; color: #fff; text-decoration: none; font-weight: 700; }
+    .nav-links { display: flex; gap: 18px; flex-wrap: wrap; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: 0.95rem; font-weight: 600; }
+    .nav-links a:hover { color: var(--amber); }
+
+    /* HERO */
+    .hero { padding: 48px 0 42px; border-bottom: 1px solid var(--border); }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 36px; align-items: center; }
+    h1 {
+      font-family: var(--font-serif); font-size: clamp(2.1rem, 4.4vw, 3.5rem);
+      line-height: 1.15; color: #fff; margin-bottom: 14px;
+    }
+    .lead { font-size: 1.08rem; color: #d5dce6; max-width: 52ch; margin-bottom: 24px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .btn {
+      display: inline-block; padding: 12px 22px; border-radius: 6px;
+      text-decoration: none; font-weight: 700; font-size: 1rem;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-primary { background: var(--amber); color: var(--amber-ink); border: 1px solid var(--amber); }
+    .btn-primary:hover { background: #ffc061; }
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { border-color: var(--amber); color: var(--amber); }
+    .meta-note { margin-top: 14px; color: var(--muted); font-size: 0.9rem; }
+    .hero-media img {
+      width: 100%; display: block; border-radius: 8px; border: 1px solid var(--border);
+    }
+
+    /* SECTIONS */
+    section { padding: 52px 0; border-bottom: 1px solid var(--border); }
+    h2 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.8vw, 2.1rem); color: #fff; margin-bottom: 10px; }
+    .sub { color: var(--muted); margin-bottom: 24px; max-width: 66ch; }
+
+    .char-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 16px; }
+    .char-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .char-card img { width: 100%; height: 220px; object-fit: cover; object-position: top; display: block; }
+    .char-card-body { padding: 12px; }
+    .char-card h3 { color: var(--amber); font-size: 1.05rem; }
+    .char-card p { color: var(--muted); font-size: 0.88rem; margin-top: 3px; }
+
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; }
+    .list-box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
+    .list-box h3 { color: var(--teal); font-size: 1.1rem; margin-bottom: 10px; }
+    .list-box ul { padding-left: 18px; color: #dbe2ea; display: grid; gap: 6px; font-size: 0.95rem; }
+
+    table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 0.94rem; vertical-align: top; }
+    th { color: var(--amber); font-weight: 700; background: rgba(255,255,255,0.03); }
+    tr:last-child td { border-bottom: none; }
+
+    .install-box {
+      background: var(--surface); border: 1px solid var(--amber);
+      border-radius: 8px; padding: 24px;
+      display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; align-items: center;
+    }
+    footer { padding: 28px 0; color: var(--muted); font-size: 0.9rem; }
+
+    @media (max-width: 820px) {
+      .hero-grid, .install-box { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <nav aria-label="প্রধান নেভিগেশন">
+    <div class="wrap nav-in">
+      <a class="brand" href="#top">পুরান ঢাকার ৪০০ নম্বর গলি</a>
+      <div class="nav-links">
+        <a href="#story">গল্প</a>
+        <a href="#characters">চরিত্রসমূহ</a>
+        <a href="#endings">৬টি এন্ডিং</a>
+        <a href="#download">অ্যাপ ইনস্টল</a>
+      </div>
+    </div>
+  </nav>
+
+  <main id="top">
+    <div class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <h1>রাত ১০:৪৪-এর আগে সত্যিটা বের করো</h1>
+          <p class="lead">
+            <strong>পুরান ঢাকার ৪০০ নম্বর গলি</strong> একটি অফলাইন 3D টাইম-লুপ ডিটেকটিভ থ্রিলার।
+            ব্যস্ত ঢাকার সড়ক, চালু দোকানপাট, ফুড কোর্ট, বাংলা ভয়েস, মিনিম্যাপ রাডার ও ৬টি ভিন্ন এন্ডিংসহ
+            পুরো গেমটি সরাসরি তোমার ফোন বা পিসিতে <strong>অ্যাপ হিসেবে ইনস্টল</strong> করে খেলো।
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://github.com/jubayer4455/lane-400-old-dhaka/releases/latest/download/Lane400_OldDhaka.apk">Android APK ডাউনলোড করো</a>
+            <a class="btn btn-outline" href="https://github.com/jubayer4455/lane-400-old-dhaka">GitHub সোর্স কোড</a>
+          </div>
+          <p class="meta-note">ওয়েবসাইটে ভারী 3D গেম অটো-রান হয় না—সেরা স্পিড ও অফলাইন সেভ (localStorage)-এর জন্য সরাসরি অ্যাপ ডাউনলোড করে খেলো।</p>
+        </div>
+        <div class="hero-media">
+          <img src="./portraits/keyart.jpg" alt="পুরান ঢাকার ৪০০ নম্বর গলির রাতের বৃষ্টির দৃশ্য ও চায়ের দোকান" />
+        </div>
+      </div>
+    </div>
+
+    <section id="story">
+      <div class="wrap">
+        <h2>শহর ও গল্পের কাঠামো</h2>
+        <p class="sub">৪টি অধ্যায়, ৫টি টাইম-লুপ এবং ৯টি পুরান ঢাকার এলাকা জুড়ে একটি পূর্ণাঙ্গ রহস্য।</p>
+        <div class="two-col">
+          <div class="list-box">
+            <h3>বাস্তবসম্মত পুরান ঢাকার সড়ক ও দোকান</h3>
+            <ul>
+              <li>মাল্টি-লেন ঢাকার রাস্তা, লাল-ইটের ফুটপাত, বাংলাদেশের পতাকা ও চলন্ত রিকশা/বাস/SUV</li>
+              <li>দোকানের ভেতর দৃশ্যমান পণ্য: <em>নূর ইলেকট্রনিক্স</em>, <em>নিউ ফ্যাশন হাউস</em>, <em>মামা সুইটস</em>, <em>মায়া ফার্মেসি</em></li>
+              <li>রাস্তার ফুড কোর্ট: <em>রহিমের ফুচকা ও চটপটি</em>, <em>হাজী গরম জিলাপি</em>, <em>কাবাব ও চা কর্নার</em></li>
+              <li>বাইরের ব্যঙ্গাত্মক বাংলা বিলবোর্ড, উড়ন্ত বিমান, চকবাজার মোড় ও বুড়িগঙ্গা নদীর ঘাট</li>
+            </ul>
+          </div>
+          <div class="list-box">
+            <h3>গেমপ্লে ও লোকাল সেভ সিস্টেম</h3>
+            <ul>
+              <li>সার্কুলার মিনিম্যাপ রাডার ও সক্রিয় লক্ষ্যের দূরত্ব নির্দেশক</li>
+              <li>৩টি বড় পাজল: রেডিও মর্স কোড (৪০০৩), লাল ডার্করুম ও ব্রেকার সিসিটিভি</li>
+              <li>ডিটেকটিভ ক্লু-বোর্ডে ৫টি সত্য উন্মোচন ও ২৫টি বাংলা ভয়েস ক্লিপ</li>
+              <li>সম্পূর্ণ অফলাইন <code>localStorage</code> সেভ: ক্লু, লুপ ও ৬টি এন্ডিং সংগ্রহ স্থায়ী থাকে</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="characters">
+      <div class="wrap">
+        <h2>মূল চরিত্রসমূহ</h2>
+        <p class="sub">বাংলাদেশের চেনা মুখ ও বয়স-ভিত্তিক আলাদা বাংলা ভয়েস।</p>
+        <div class="char-grid">
+          <article class="char-card">
+            <img src="./portraits/rafsan.jpg" alt="রাফসান, ২৬ বছর বয়সী ফটোগ্রাফার ও রিপোর্টার" />
+            <div class="char-card-body"><h3>রাফসান</h3><p>ফটোগ্রাফার ও রিপোর্টার (বয়স ২৬)</p></div>
+          </article>
+          <article class="char-card">
+            <img src="./portraits/ali_chacha.jpg" alt="আলী চাচা, ৫৮ বছর বয়সী চায়ের দোকানদার" />
+            <div class="char-card-body"><h3>আলী চাচা</h3><p>আলী ভাইয়ের চা স্টল (বয়স ৫৮)</p></div>
+          </article>
+          <article class="char-card">
+            <img src="./portraits/neela.jpg" alt="নীলা, ২৪ বছর বয়সী তরুণী" />
+            <div class="char-card-body"><h3>নীলা (N)</h3><p>তিনতলার বারান্দার সাক্ষী (বয়স ২৪)</p></div>
+          </article>
+          <article class="char-card">
+            <img src="./portraits/jabbar.jpg" alt="জব্বার ভাই, ৩৮ বছর বয়সী স্থানীয় দালাল" />
+            <div class="char-card-body"><h3>জব্বার ভাই</h3><p>গলির দালাল ও মাস্তান (বয়স ৩৮)</p></div>
+          </article>
+          <article class="char-card">
+            <img src="./portraits/sohel.jpg" alt="সোহেল, ৩৪ বছর বয়সী গোডাউন ম্যানেজার" />
+            <div class="char-card-body"><h3>সোহেল</h3><p>গোডাউনের ম্যানেজার (বয়স ৩৪)</p></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="endings">
+      <div class="wrap">
+        <h2>৬টি ভিন্ন লোকেশনের এন্ডিং</h2>
+        <p class="sub">শুধু সোহেলের কাছে নয়—তোমার প্রমাণ ও সিদ্ধান্ত অনুযায়ী শহরের ভিন্ন ভিন্ন জায়গায় গল্প শেষ হবে।</p>
+        <table>
+          <thead>
+            <tr>
+              <th>এন্ডিংয়ের নাম</th>
+              <th>লোকেশন</th>
+              <th>কীভাবে পাবে</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>নতুন সকাল (True)</strong></td><td>কন্ট্রোল রুম / মেইন সুইচ</td><td>ডার্করুম ছবি, সিসিটিভি ও আলী-নীলার আস্থা নিয়ে পুলিশে লাইভ প্রমাণ পাঠাও।</td></tr>
+            <tr><td><strong>নদীর ওপারে (Boat)</strong></td><td>বুড়িগঙ্গা নদীর ঘাট</td><td>পুরোনো পত্রিকা ও নীলার আস্থা নিয়ে রহমত মাঝির নৌকায় পালিয়ে যাও।</td></tr>
+            <tr><td><strong>সকালের শিরোনাম (Press)</strong></td><td>চকবাজার পত্রিকা স্টল</td><td>ডার্করুম ছবি ও জিলাপির ঠোঙার রসিদ সকালের প্রেসে ছাপাতে দাও।</td></tr>
+            <tr><td><strong>আগুনের হিসাব (Anti-Hero)</strong></td><td>কেমিক্যাল গোডাউন</td><td>সোহেলের হাত থেকে লাইটার কেড়ে তাকে গোডাউনে তালাবদ্ধ করো।</td></tr>
+            <tr><td><strong>চিরস্থায়ী রাত (Bad)</strong></td><td>রাত ১০:৪৪ PM লুপ</td><td>সময় শেষ হলে বা ভুল সিদ্ধান্ত নিলে লুপে আটকে যাবে।</td></tr>
+            <tr><td><strong>৪০১ নম্বর গলি (Secret)</strong></td><td>চকবাজারের ওপারে</td><td>জ্যাকেট বিল, মাঝির সাক্ষ্য, সিম ও ৪০১ পোলারয়েড একসাথে ডিকোড করো।</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="download">
+      <div class="wrap">
+        <div class="install-box">
+          <div>
+            <h2>অ্যাপ ডাউনলোড ও ইনস্টল</h2>
+            <p class="sub" style="margin-bottom:14px;">ইন্টারনেট ছাড়াই ফোনে বা পিসিতে খেলতে নিচের ভার্সনটি ইনস্টল করো।</p>
+            <div class="cta-row">
+              <a class="btn btn-primary" href="https://github.com/jubayer4455/lane-400-old-dhaka/releases/latest/download/Lane400_OldDhaka.apk">Android APK (v2.0) ডাউনলোড</a>
+              <a class="btn btn-outline" href="https://github.com/jubayer4455/lane-400-old-dhaka/releases">সব রিলিজ দেখো</a>
+            </div>
+          </div>
+          <div class="list-box">
+            <h3>ইনস্টলের নিয়ম</h3>
+            <ul>
+              <li>Android-এ <code>Lane400_OldDhaka.apk</code> ডাউনলোড করে “Install unknown apps” অনুমতি দিয়ে ইনস্টল করো।</li>
+              <li>Windows PC-তে GitHub রিপো থেকে <code>PLAY_LANE_400.bat</code> বা Electron <code>Lane400_OldDhaka.exe</code> চালাও।</li>
+              <li>সব অগ্রগতি লোকাল ডিভাইসে (<code>localStorage</code>) সেভ থাকবে।</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      পুরান ঢাকার ৪০০ নম্বর গলি, নির্মাতা: jubayer4455 (GitHub ওপেন সোর্স প্রজেক্ট)।
+    </div>
+  </footer>
+</body>
+</html>

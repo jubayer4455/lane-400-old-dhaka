@@ -1,4 +1,4 @@
-name: Deploy Lane 400 to GitHub Pages
+name: Deploy Official Showcase Website (GitHub Pages)
 
 on:
   push:
@@ -18,13 +18,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm ci || npm install
-      - run: npm run build
+      - name: Prepare static showcase site (no heavy web auto-run)
+        run: |
+          mkdir -p _site/portraits
+          cp site/index.html _site/index.html
+          cp public/portraits/*.jpg _site/portraits/
+          cp public/icon-192.png _site/icon-192.png
+          cp public/icon-512.png _site/icon-512.png
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

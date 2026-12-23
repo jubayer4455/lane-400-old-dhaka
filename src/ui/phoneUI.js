@@ -35,8 +35,8 @@ export function setupPhoneUI(getState, actions) {
             const c = actions.getClue(cid);
             return `
               <div class="sms-bubble" style="cursor:pointer" data-open-clue="${cid}">
-                <div class="sms-meta">📸 ${c.title}</div>
-                <img src="${c.image}" style="width:100%;border-radius:8px;margin-top:6px;" />
+                <div class="sms-meta">${c.title}</div>
+                <img src="${c.image}" alt="${c.title}" style="width:100%;border-radius:6px;margin-top:6px;" />
               </div>`;
           })
           .join('');

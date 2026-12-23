@@ -20,9 +20,9 @@ export function setupClueBoardUI(getState, actions) {
         const tile = document.createElement('div');
         tile.className = 'clue-tile' + (selected === cid ? ' selected' : '');
         tile.innerHTML = `
-          <h4>📌 ${c.title}</h4>
+          <h4>${c.title}</h4>
           <p>${c.desc}</p>
-          ${c.image ? `<img src="${c.image}" style="width:100%;border-radius:8px;margin-top:8px;" />` : ''}
+          ${c.image ? `<img src="${c.image}" alt="${c.title}" style="width:100%;border-radius:6px;margin-top:8px;" />` : ''}
         `;
         tile.addEventListener('click', () => handleSelect(cid));
         grid.appendChild(tile);
