@@ -71,10 +71,7 @@ html, body {
 }
 .title-bg {
   position: absolute; inset: 0;
-  background:
-    linear-gradient(90deg, rgba(6,8,14,0.92) 0%, rgba(6,8,14,0.58) 55%, rgba(6,8,14,0.82) 100%),
-    url('./portraits/keyart.jpg') center/cover no-repeat,
-    radial-gradient(circle at 70% 40%, #3b240b, #07090d 70%);
+  background: radial-gradient(circle at 70% 40%, #3b240b, #07090d 70%);
 }
 .title-rain-lines {
   position: absolute; inset: 0; pointer-events: none; opacity: 0.55;
