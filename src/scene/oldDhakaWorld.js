@@ -34,6 +34,7 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#131d2e');
   scene.fog = new THREE.FogExp2('#162236', 0.019); // Soft atmospheric mist — NO pitch-black road!
+  const interactables = [];
 
   const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 140);
   camera.position.set(0.4, 1.72, 3.1);
@@ -102,8 +103,8 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     scene.add(chevron);
   });
 
-  // 3 GLOWING BENGALI STREET FOOD COURTS / CARTS LIGHTING UP THE ROAD!
-  function addFoodCourt({ x, z, rotY, title, subtitle, bg, border, titleColor, awningColor }) {
+  // 3 GLOWING INTERACTIVE BENGALI STREET FOOD COURTS / CARTS LIGHTING UP THE ROAD!
+  function addFoodCourt({ id, label, x, z, rotY, title, subtitle, bg, border, titleColor, awningColor }) {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
     g.rotation.y = rotY;
@@ -158,21 +159,30 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     g.add(spill);
 
     scene.add(g);
+    if (id && label) {
+      interactables.push({ id, label, obj: g, pos: new THREE.Vector3(x, 1.3, z), radius: 5.2 });
+    }
   }
 
   addFoodCourt({
+    id: 'fuchka',
+    label: 'রহিমের ফুচকা স্টলে খবর নাও',
     x: 3.1, z: -4.2, rotY: -Math.PI / 2,
     title: 'রহিমের ফুচকা ও চটপটি',
     subtitle: 'টক-ঝাল স্পেশাল • গরম চটপটি',
     bg: '#2b1322', border: '#fb7185', titleColor: '#ffe4e6', awningColor: '#7f1d1d',
   });
   addFoodCourt({
+    id: 'jilapi',
+    label: 'হাজী চাচার জিলাপির ঠোঙা দেখো',
     x: 3.1, z: -20.5, rotY: -Math.PI / 2,
     title: 'হাজী গরম জিলাপি ও সিঙ্গারা',
     subtitle: 'পুরান ঢাকার খাঁটি ঘিয়ে ভাজা',
     bg: '#2d1c06', border: '#f59e0b', titleColor: '#fef08a', awningColor: '#92400e',
   });
   addFoodCourt({
+    id: 'kebab',
+    label: 'কাবাব কর্নারে ৪০১ গলির গুজব শোনো',
     x: 3.1, z: -34.5, rotY: -Math.PI / 2,
     title: 'কাবাব ও চা কর্নার',
     subtitle: 'গরম শিক কাবাব • দুধ চা ও নান',
@@ -529,7 +539,6 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
   });
 
   // Articulated 3D Animated Characters (NO flat images! Walking, talking, blinking & reacting!)
-  const interactables = [];
   const characterRigs = {};
 
   function addAnimatedCharacter({ id, label, x, y, z, glowColor = '#f5ae48', patrol = null, speed = 1.0 }) {
