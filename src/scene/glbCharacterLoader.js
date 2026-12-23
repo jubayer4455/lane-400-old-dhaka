@@ -62,39 +62,34 @@ export async function tryLoadRealisticGLB(role, targetScene, existingRig) {
             if (existingRig.leftArm) existingRig.leftArm.shoulder.visible = false;
             if (existingRig.rightArm) existingRig.rightArm.shoulder.visible = false;
 
-            // Compute exact rendered width/bottom of the sculpted GLB chest so the lower garment matches 100% seamlessly!
-            const bustBottomY = 0.96; // Matches hip height
-            model.position.y = -box.min.y * scale - 0.14;
-            pivot.position.set(0, -0.5, 0);
+            // Mount sculpted GLB bust slightly LOWER so it seats snugly INTO the tailored lower garment with ZERO gap!
+            model.position.y = -box.min.y * scale - 0.16;
+            pivot.position.set(0, -0.74, 0);
             if (existingRig.head) {
               existingRig.head.add(pivot);
             } else {
               existingRig.root.add(pivot);
             }
 
-            // Add a clean tailored full lower garment (lungi / salwar / trousers) matched right under the GLB waist
-            const lowerWidth = Math.max(0.24, Math.min(0.32, (size.x * scale) * 0.44));
-            const lowerColor = role === 'ali' ? '#243c54' : role === 'neela' ? '#4a1d28' : role === 'jabbar' ? '#1f2937' : '#121816';
-            const lowerMat = new THREE.MeshStandardMaterial({ color: lowerColor, roughness: 0.7, side: THREE.FrontSide });
+            // Hide legacy procedural cylinder so only ONE clean tailored waist-to-floor garment shows!
             if (existingRig.hips) {
               existingRig.hips.children.forEach((c) => {
-                // Keep legs hidden for clean tailored silhouette with zero clipping — show soft breathing base + subtle sway!
                 if (c.isMesh && c.geometry?.type === 'CylinderGeometry') c.visible = false;
               });
-              // Re-hide legs if they clip through skirt on ali/neela; keep crisp dark tailored shoes anchored at y=0
-              if (existingRig.leftLeg) existingRig.leftLeg.hip.visible = (role === 'jabbar' || role === 'sohel');
-              if (existingRig.rightLeg) existingRig.rightLeg.hip.visible = (role === 'jabbar' || role === 'sohel');
+              if (existingRig.leftLeg) existingRig.leftLeg.hip.visible = false;
+              if (existingRig.rightLeg) existingRig.rightLeg.hip.visible = false;
             }
 
-            // Seamless tailored waist-to-ankle bridge garment with zero gap!
-            const garmentH = (role === 'jabbar' || role === 'sohel') ? 0.36 : 0.92;
-            const garmentY = (role === 'jabbar' || role === 'sohel') ? 0.88 : 0.56;
+            // Rich matching fabric texture/color seamlessly extending UP into the GLB shirt hem!
+            const lowerWidth = Math.max(0.27, Math.min(0.34, (size.x * scale) * 0.44));
+            const lowerColor = role === 'ali' ? '#1e3a52' : role === 'neela' ? '#521b2b' : role === 'jabbar' ? '#1e2430' : '#131a18';
+            const lowerMat = new THREE.MeshStandardMaterial({ color: lowerColor, roughness: 0.78, side: THREE.FrontSide });
             const garment = new THREE.Mesh(
-              new THREE.CylinderGeometry(lowerWidth * 0.88, lowerWidth * (role === 'ali' || role === 'neela' ? 1.06 : 0.92), garmentH, 16),
+              new THREE.CylinderGeometry(lowerWidth * 0.9, lowerWidth * 1.04, 1.18, 16),
               lowerMat
             );
-            garment.position.set(0, garmentY, 0);
-            garment.scale.set(1, 1, 0.72);
+            garment.position.set(0, 0.59, 0);
+            garment.scale.set(1, 1, 0.74);
             existingRig.root.add(garment);
 
             // Grounded contact shadow disc so the character sits solidly on the wet road!
@@ -105,19 +100,18 @@ export async function tryLoadRealisticGLB(role, targetScene, existingRig) {
             shadowDisc.rotation.x = -Math.PI / 2;
             shadowDisc.position.y = 0.025;
             existingRig.root.add(shadowDisc);
-            void bustBottomY;
 
-            // Gentle realistic emissive lift so Bangladeshi faces are clearly readable in night light
+            // Balanced natural skin/cloth response (not washed out!)
             model.traverse((child) => {
               if (child.isMesh && child.material) {
                 if (role === 'sohel') {
                   child.material.color = new THREE.Color('#2d3732');
-                  child.material.emissive = new THREE.Color('#24120a');
-                  child.material.emissiveIntensity = 0.35;
-                  child.material.roughness = 0.28;
+                  child.material.emissive = new THREE.Color('#1f0e07');
+                  child.material.emissiveIntensity = 0.28;
+                  child.material.roughness = 0.3;
                 } else {
-                  child.material.emissive = new THREE.Color('#30261b');
-                  child.material.emissiveIntensity = 0.42;
+                  child.material.emissive = new THREE.Color('#1c140e');
+                  child.material.emissiveIntensity = 0.22;
                 }
               }
             });
