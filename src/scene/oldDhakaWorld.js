@@ -28,7 +28,7 @@ export const ZONE_TARGETS = {
 };
 
 export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'default', stencil: false });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'default', stencil: false, preserveDrawingBuffer: true });
   const isLowEnd = (navigator.hardwareConcurrency || 4) <= 4 || /intel|uhd|hd graphics|swiftshader|llvmpipe/i.test(renderer.capabilities.isWebGL2 ? (renderer.getContext().getParameter(renderer.getContext().RENDERER) || '') : '');
   let qualityMode = isLowEnd ? 'smooth' : 'balanced';
   const getPixelRatioForMode = (m) => m === 'smooth' ? Math.min(window.devicePixelRatio, 0.85) : m === 'balanced' ? 1.0 : Math.min(window.devicePixelRatio, 1.5);
@@ -151,6 +151,59 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
   );
   flagMesh.position.set(1.32, 6.7, -10.5);
   scene.add(flagMesh);
+
+  // Tall iconic Old Dhaka Mosque Minaret silhouette peeking into the starry night sky behind Chawkbazar!
+  const minaret = new THREE.Group();
+  const mCol = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.45, 28, 12), new THREE.MeshStandardMaterial({ color: '#1f2937', roughness: 0.7 }));
+  mCol.position.y = 14;
+  minaret.add(mCol);
+  const mBalcony = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.6, 1.1, 12), new THREE.MeshBasicMaterial({ color: '#334155' }));
+  mBalcony.position.y = 22.5;
+  minaret.add(mBalcony);
+  const mDome = new THREE.Mesh(new THREE.SphereGeometry(1.3, 12, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#475569' }));
+  mDome.position.y = 28;
+  minaret.add(mDome);
+  const mLight = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), bulbTealMat);
+  mLight.position.y = 29.8;
+  minaret.add(mLight);
+  minaret.position.set(-14, 0, -108);
+  scene.add(minaret);
+
+  // Festive colorful Dhaka overhead fairy-light garlands ("মরিচ বাতি") strung diagonally!
+  const garlandCols = ['#fde047', '#34d399', '#fb7185', '#38bdf8'];
+  for (let z = 0; z >= -96; z -= 16) {
+    for (let i = 0; i <= 8; i++) {
+      const u = i / 8;
+      const gx = -8.0 + u * 16.0;
+      const gy = 6.2 - Math.sin(u * Math.PI) * 1.1;
+      const gb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 5, 5),
+        new THREE.MeshBasicMaterial({ color: garlandCols[i % garlandCols.length] })
+      );
+      gb.position.set(gx, gy, z);
+      scene.add(gb);
+    }
+  }
+
+  // Player Phone Flashlight (toggleable with 'F' — cuts dramatically through rain & blackout!)
+  const flashlight = new THREE.SpotLight('#fff5e0', 0, 32, Math.PI / 5.5, 0.55, 1.3);
+  flashlight.position.set(0, 0, 0);
+  camera.add(flashlight);
+  camera.add(flashlight.target);
+  flashlight.target.position.set(0, -0.35, -8);
+  scene.add(camera);
+  let flashlightOn = false;
+
+  // Classic Dhaka plastic tea-stall stools ("প্লাস্টিকের মোড়া") outside Ali Chacha's stall!
+  const stoolColors = ['#dc2626', '#2563eb', '#16a34a'];
+  [-7.2, -6.5, -7.1].forEach((sx, i) => {
+    const stool = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.22, 0.28, 0.48, 10),
+      new THREE.MeshStandardMaterial({ color: stoolColors[i], roughness: 0.5 })
+    );
+    stool.position.set(sx, 0.48, 2.2 + i * 1.3);
+    scene.add(stool);
+  });
 
   // Overhead Tangled Dhaka Electrical Wires + Streetlamp Poles
   const wireMat = new THREE.LineBasicMaterial({ color: '#0d1117' });
@@ -507,6 +560,17 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
       const win = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.65, 5.8), new THREE.MeshBasicMaterial({ color: '#fde68a' }));
       win.position.set(0, 2.1, 0);
       g.add(win);
+    } else if (type === 'cng') {
+      // Iconic Green-and-Yellow Bangladeshi CNG Auto-Rickshaw!
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.88, 2.25), new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.48 }));
+      body.position.y = 0.72;
+      g.add(body);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.72, 1.75), new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.55 }));
+      top.position.set(0, 1.48, -0.08);
+      g.add(top);
+      const hl = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), bulbWarmMat);
+      hl.position.set(0, 0.76, 1.16);
+      g.add(hl);
     } else {
       const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.7, 1.7), new THREE.MeshStandardMaterial({ color: '#dc2626' }));
       body.position.y = 0.65;
@@ -523,7 +587,8 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
   addVehicle('rickshaw', -3.6, -2, 3.6, -1);
   addVehicle('suv', 3.8, -28, 7.8, -1);
   addVehicle('bus', 4.1, -68, 5.4, 1);
-  addVehicle('bike', -3.2, -55, 8.6, 1);
+  addVehicle('cng', -3.1, -38, 6.2, -1);
+  addVehicle('bike', -3.4, -76, 8.8, 1);
 
   // Walking Sidewalk Pedestrians (6 everyday Dhaka people!)
   const pedColors = ['#f8fafc', '#0284c7', '#be123c', '#15803d', '#eab308', '#9333ea'];
@@ -585,10 +650,11 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
   // Glowing golden road markers guiding forward along the avenue
   const arrowMat = new THREE.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false });
   [-4, -20, -38, -56, -74, -92, -108].forEach((az) => {
-    const chv = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.62, 3), arrowMat);
+    const chv = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.66, 3), arrowMat);
     chv.rotation.x = -Math.PI / 2;
     chv.rotation.z = Math.PI;
-    chv.position.set(-4.0, 0.06, az);
+    chv.scale.z = 0.04;
+    chv.position.set(-4.0, 0.03, az);
     scene.add(chv);
   });
 
@@ -644,6 +710,7 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
   let frameCount = 0;
   let fpsTimer = 0;
   let currentFps = 60;
+  let stepTimer = 0;
 
   window.addEventListener('keydown', (e) => { keys[e.code] = true; });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -685,10 +752,18 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
       const speed = 7.4;
       forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
       right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+      const moving = keys['KeyW'] || keys['ArrowUp'] || keys['KeyS'] || keys['ArrowDown'] || keys['KeyA'] || keys['ArrowLeft'] || keys['KeyD'] || keys['ArrowRight'] || mobileMove.forward || mobileMove.backward || mobileMove.left || mobileMove.right;
       if (keys['KeyW'] || keys['ArrowUp'] || mobileMove.forward) camera.position.addScaledVector(forward, speed * dt);
       if (keys['KeyS'] || keys['ArrowDown'] || mobileMove.backward) camera.position.addScaledVector(forward, -speed * dt);
       if (keys['KeyA'] || keys['ArrowLeft'] || mobileMove.left) camera.position.addScaledVector(right, -speed * dt);
       if (keys['KeyD'] || keys['ArrowRight'] || mobileMove.right) camera.position.addScaledVector(right, speed * dt);
+      if (moving) {
+        stepTimer -= dt;
+        if (stepTimer <= 0) {
+          soundEngine.playFootstep();
+          stepTimer = 0.42;
+        }
+      }
     }
 
     camera.position.x = Math.max(-8.2, Math.min(8.2, camera.position.x));
@@ -816,6 +891,15 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     },
     setMobileMove(dir, active) { if (dir in mobileMove) mobileMove[dir] = active; },
     triggerNearest() { if (currentHover) onInteract?.(currentHover.id); },
+    toggleFlashlight() {
+      flashlightOn = !flashlightOn;
+      flashlight.intensity = flashlightOn ? 38 : 0;
+      return flashlightOn;
+    },
+    captureSnapshot() {
+      renderer.render(scene, camera);
+      return canvas.toDataURL('image/jpeg', 0.72);
+    },
     cycleQuality() {
       qualityMode = qualityMode === 'smooth' ? 'balanced' : qualityMode === 'balanced' ? 'high' : 'smooth';
       renderer.setPixelRatio(getPixelRatioForMode(qualityMode));

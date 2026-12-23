@@ -204,14 +204,20 @@ button:focus-visible, input:focus-visible, a:focus-visible {
   border-radius: var(--radius-sm); padding: 3px 9px; font-size: 0.78rem; color: #fde68a; font-weight: 600;
 }
 
-.hud-tools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 280px; }
+.hud-tools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 350px; }
+#shutter-flash {
+  position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none;
+  z-index: 90; transition: opacity 0.16s ease;
+}
+#shutter-flash.active { opacity: 0.85; }
 .hud-icon-btn {
   position: relative; background: var(--surface); border: 1px solid var(--border-subtle);
   color: var(--text); border-radius: var(--radius-sm); padding: 6px 10px;
   cursor: pointer; font-family: var(--font-bn); font-size: 0.82rem; font-weight: 600;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
-.hud-icon-btn:hover { border-color: var(--amber); background: rgba(245, 174, 72, 0.16); }
+.hud-icon-btn:hover { border-color: var(--amber); background: rgba(245, 174, 72, 0.22); color: var(--amber); }
+.hud-icon-btn.active { border-color: var(--amber); background: var(--amber); color: var(--amber-ink); }
 .badge {
   position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px;
   background: var(--red); color: #fff; border-radius: 50%; font-size: 0.7rem;

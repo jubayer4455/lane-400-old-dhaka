@@ -27,10 +27,11 @@ export function setupPhoneUI(getState, actions) {
         .join('');
     } else if (activeTab === 'camera') {
       const photos = state.clues.filter((cid) => actions.getClue(cid)?.image);
-      if (photos.length === 0) {
-        content.innerHTML = `<p style="color:#94a3b8;text-align:center;margin-top:40px;">এখনো কোনো প্রমাণের ছবি তোলা হয়নি।<br/>ডার্করুম বা সিসিটিভি পাজল সমাধান করো!</p>`;
+      const userSnaps = state.userPhotos || [];
+      if (photos.length === 0 && userSnaps.length === 0) {
+        content.innerHTML = `<p style="color:#94a3b8;text-align:center;margin-top:40px;">এখনো কোনো ছবি নেই।<br/>কীবোর্ডে <b>V</b> বা ওপরে <b>ছবি</b> বাটনে ক্লিক করে পুরান ঢাকার ছবি তোলো!</p>`;
       } else {
-        content.innerHTML = photos
+        const evidenceHtml = photos
           .map((cid) => {
             const c = actions.getClue(cid);
             return `
@@ -40,6 +41,16 @@ export function setupPhoneUI(getState, actions) {
               </div>`;
           })
           .join('');
+        const snapHtml = userSnaps
+          .map(
+            (s, i) => `
+              <div class="sms-bubble">
+                <div class="sms-meta">DSLR স্ন্যাপ #${i + 1} • ${s.time}</div>
+                <img src="${s.dataUrl}" alt="রাফসানের তোলা ছবি ${i + 1}" style="width:100%;border-radius:6px;margin-top:6px;" />
+              </div>`
+          )
+          .join('');
+        content.innerHTML = snapHtml + evidenceHtml;
         content.querySelectorAll('[data-open-clue]').forEach((el) => {
           el.addEventListener('click', () => {
             const c = actions.getClue(el.dataset.openClue);

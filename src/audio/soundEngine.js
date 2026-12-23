@@ -110,9 +110,83 @@ class SoundEngine {
   scheduleRickshawBell() {
     if (this.rickshawTimer) clearInterval(this.rickshawTimer);
     this.rickshawTimer = setInterval(() => {
-      if (this.muted || !this.ctx || Math.random() > 0.45) return;
-      this.playRickshawBell();
-    }, 11000);
+      if (this.muted || !this.ctx) return;
+      const r = Math.random();
+      if (r < 0.35) this.playRickshawBell();
+      else if (r < 0.58) this.playDhakaHorn();
+    }, 9000);
+  }
+
+  playDhakaHorn() {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    // Classic distant Dhaka double-beep CNG/car horn
+    [0, 0.16].forEach((offset) => {
+      const osc = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc2.type = 'sawtooth';
+      osc.frequency.value = 390;
+      osc2.frequency.value = 492;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 1100;
+      g.gain.setValueAtTime(0.0001, now + offset);
+      g.gain.exponentialRampToValueAtTime(0.025, now + offset + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.12);
+      osc.connect(lp);
+      osc2.connect(lp);
+      lp.connect(g);
+      g.connect(this.ambientGain);
+      osc.start(now + offset);
+      osc2.start(now + offset);
+      osc.stop(now + offset + 0.13);
+      osc2.stop(now + offset + 0.13);
+    });
+  }
+
+  playFootstep() {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    const len = Math.floor(this.ctx.sampleRate * 0.06);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 520 + Math.random() * 180;
+    bp.Q.value = 1.4;
+    const g = this.ctx.createGain();
+    g.gain.value = 0.09;
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.masterGain);
+    src.start(now);
+  }
+
+  playShutter() {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    const len = Math.floor(this.ctx.sampleRate * 0.08);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
+    const s = this.ctx.createBufferSource();
+    s.buffer = buf;
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 1800;
+    const g = this.ctx.createGain();
+    g.gain.value = 0.24;
+    s.connect(hp);
+    hp.connect(g);
+    g.connect(this.masterGain);
+    s.start(now);
   }
 
   playRickshawBell() {

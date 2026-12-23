@@ -35,6 +35,7 @@ function makeDefaultState() {
     logs: [{ loop: 1, time: '১০:০০ PM', text: 'পুরান ঢাকার ৪০০ নম্বর গলিতে প্রবেশ।' }],
     unlockedVoices: [],
     discoveredEndings: [],
+    userPhotos: [],
     radioSolved: false,
     pharmacyUnlocked: false,
     darkroomSolved: false,
@@ -639,6 +640,39 @@ document.getElementById('btn-controls-toggle').addEventListener('click', () => {
   document.getElementById('controls-guide').classList.toggle('hidden');
 });
 
+function toggleTorch() {
+  const on = world.toggleFlashlight();
+  const btn = document.getElementById('btn-flashlight');
+  if (btn) {
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', String(on));
+  }
+  soundEngine.playSFX('switch');
+  toast(on ? 'টর্চ চালু হয়েছে (F)।' : 'টর্চ বন্ধ।');
+}
+
+function takePhoto() {
+  if (!state.started || state.endingActive) return;
+  const flash = document.getElementById('shutter-flash');
+  flash.classList.add('active');
+  setTimeout(() => flash.classList.remove('active'), 140);
+  soundEngine.playShutter();
+
+  const dataUrl = world.captureSnapshot();
+  state.userPhotos = state.userPhotos || [];
+  state.userPhotos.unshift({ dataUrl, time: formatClock(state.minutes), place: objText.textContent });
+  if (state.userPhotos.length > 5) state.userPhotos.pop();
+  persistSave();
+  toast(`ছবি সেভ হয়েছে! (মোট: ${toBn(state.userPhotos.length)}/৫ — ফোনের ক্যামেরায় দেখো)`);
+  if (state.userPhotos.length === 5 && !state.clues.includes('secret_polaroid')) {
+    addClue('secret_polaroid');
+    pushSms('Unknown (N)', 'দারুণ ফটোগ্রাফার! ৫টি ছবি তোলার পুরস্কার: গোপন পোলারয়েড ৪০১ আনলক হয়েছে!');
+  }
+}
+
+document.getElementById('btn-flashlight')?.addEventListener('click', toggleTorch);
+document.getElementById('btn-snapshot')?.addEventListener('click', takePhoto);
+
 const qualityBtn = document.getElementById('btn-quality');
 const qualityLabel = document.getElementById('quality-label');
 const MODE_BN = { smooth: 'স্মুথ', balanced: 'ব্যালেন্স', high: 'হাই' };
@@ -713,6 +747,8 @@ window.addEventListener('keydown', (e) => {
     else m.classList.add('hidden');
     syncUIBlock();
   } else if (e.code === 'KeyI') document.getElementById('btn-inventory').click();
+  else if (e.code === 'KeyF') toggleTorch();
+  else if (e.code === 'KeyV') takePhoto();
   else if (e.code === 'Escape') {
     document.querySelectorAll('.modal').forEach((m) => m.classList.add('hidden'));
     closeDialogue();

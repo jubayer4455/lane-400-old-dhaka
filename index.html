@@ -18,6 +18,7 @@
 
   <div id="rain-vignette" class="overlay-fx"></div>
   <div id="danger-flash" class="overlay-fx"></div>
+  <div id="shutter-flash"></div>
   <div id="blackout-screen" class="overlay-fx">
     <div id="blackout-text"></div>
   </div>
@@ -32,7 +33,7 @@
     <div class="title-content">
       <div class="title-kicker">পুরান ঢাকার টাইম-লুপ ডিটেকটিভ থ্রিলার</div>
       <h1 class="game-title">পুরান ঢাকার<br />৪০০ নম্বর গলি</h1>
-      <p class="game-subtitle">“রাত ১০:৪৪ হওয়ার আগে পুরো শহরের দোকান, পত্রিকা স্টল ও বুড়িগঙ্গা ঘাটের সূত্র মেলাও—নইলে এই রাত আর কখনো শেষ হবে না।”</p>
+      <p class="game-subtitle">“রাত ১০:৪৪ হওয়ার আগে পুরো শহরের দোকান, পত্রিকা স্টল ও বুড়িগঙ্গা ঘাটের সূত্র মেলাও, নইলে এই রাত আর কখনো শেষ হবে না।”</p>
       <div id="save-summary" class="save-summary hidden"></div>
       <div class="title-actions">
         <button id="btn-continue" class="btn-primary hidden">আগের খেলা চালিয়ে যাও</button>
@@ -43,6 +44,8 @@
         <span><b>W A S D</b> হাঁটা</span>
         <span><b>মাউস ড্র্যাগ</b> চারপাশে দেখা</span>
         <span><b>E</b> ইন্টার‍্যাক্ট</span>
+        <span><b>F</b> টর্চলাইট</span>
+        <span><b>V</b> DSLR ছবি</span>
         <span><b>P</b> ফোন</span>
         <span><b>C</b> ক্লু-বোর্ড</span>
         <span><b>I</b> ব্যাগ</span>
@@ -61,7 +64,7 @@
   <header id="hud-top" class="hidden">
     <div class="hud-left-stack">
       <div class="hud-clock-card">
-        <div class="loop-line"><span id="hud-loop">লুপ ১</span><span id="hud-act">অধ্যায় ১</span></div>
+        <div class="loop-line"><span id="hud-loop">লুপ ১</span><span id="hud-act">অধ্যায় ১/৪</span></div>
         <div class="clock-time" id="hud-clock">১০:০০ PM</div>
         <div class="countdown-bar-wrap"><div id="countdown-bar"></div></div>
       </div>
@@ -96,6 +99,8 @@
         <button id="btn-phone" class="hud-icon-btn" title="ফোন (P)">ফোন <span id="phone-badge" class="badge hidden">1</span></button>
         <button id="btn-clueboard" class="hud-icon-btn" title="ক্লু-বোর্ড (C)">ক্লু-বোর্ড</button>
         <button id="btn-inventory" class="hud-icon-btn" title="ব্যাগ (I)">ব্যাগ</button>
+        <button id="btn-flashlight" class="hud-icon-btn" aria-pressed="false" title="ফোন টর্চ (F)">টর্চ</button>
+        <button id="btn-snapshot" class="hud-icon-btn" title="DSLR ছবি তোলো (V)">ছবি</button>
         <button id="btn-mute" class="hud-icon-btn" title="সাউন্ড চালু বা বন্ধ"><span id="mute-icon">সাউন্ড</span></button>
         <button id="btn-quality" class="hud-icon-btn" title="গ্রাফিক্স মোড"><span id="quality-label">স্মুথ</span></button>
       </div>
