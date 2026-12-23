@@ -30,16 +30,21 @@ export function setupPuzzlesUI(getState, actions) {
     let visited92 = true;
     let visited101 = false;
 
+    soundEngine.init();
+    soundEngine.startRadioStatic();
     const updateFreq = () => {
       const f = Number(slider.value) / 10;
       freqVal.textContent = `${f.toFixed(1)} MHz`;
       if (Math.abs(f - 92.4) < 0.5) {
         visited92 = true;
+        if (soundEngine.radioStaticGain) soundEngine.radioStaticGain.gain.value = soundEngine.muted ? 0 : 0.04;
         status.textContent = '৯২.৪ MHz — ফিসফিসানি: “এবার ১০১.৬ তে যাও...”';
       } else if (Math.abs(f - 101.6) < 0.6) {
         visited101 = true;
+        if (soundEngine.radioStaticGain) soundEngine.radioStaticGain.gain.value = soundEngine.muted ? 0 : 0.035;
         status.textContent = '১০১.৬ MHz — ভাঙা কণ্ঠ: “শেষ সিগন্যাল ৮৮.০ তে!”';
       } else if (Math.abs(f - 88.0) < 0.4 && visited101) {
+        if (soundEngine.radioStaticGain) soundEngine.radioStaticGain.gain.value = 0.015;
         status.innerHTML = '৮৮.০ MHz — <b>মর্স সিগন্যাল ডিকোড হয়েছে: ৪ - ০ - ০ - ৩</b>';
         soundEngine.playSFX('morse');
         actions.addClue('radio_code');
@@ -47,6 +52,7 @@ export function setupPuzzlesUI(getState, actions) {
       } else if (Math.abs(f - 88.0) < 0.4 && !visited101) {
         status.textContent = 'সিগন্যাল লক করা! আগে ১০১.৬ MHz হয়ে আসো।';
       } else {
+        if (soundEngine.radioStaticGain) soundEngine.radioStaticGain.gain.value = soundEngine.muted ? 0 : 0.07;
         status.textContent = visited92 && visited101 ? 'স্ট্যাটিক... এবার ৮৮.০ MHz-এ নামিয়ে আনো!' : 'কেবল ঝিরঝির শব্দ...';
       }
     };
@@ -62,6 +68,7 @@ export function setupPuzzlesUI(getState, actions) {
       const raw = document.getElementById('pharmacy-code').value.trim();
       const normalized = raw.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
       if (normalized === '4003') {
+        soundEngine.stopRadioStatic();
         soundEngine.playSFX('clue');
         state.pharmacyUnlocked = true;
         actions.addItem('old_lens');
@@ -71,9 +78,13 @@ export function setupPuzzlesUI(getState, actions) {
         actions.addLog('মায়া ফার্মেসি আনলক! পোড়া লগবুক, গোপন সিম ও রাফসানের ভাঙা লেন্স উদ্ধার।');
         actions.toast('মায়া ফার্মেসি খুলে গেছে! লগবুক ও ভাঙা লেন্স পাওয়া গেছে!');
         modal.classList.add('hidden');
-        actions.pushSms('Unknown (N)', 'গুড, ফার্মেসির কোডটা খুলে ফেলেছো। এবার তিনতলা বাড়ির বারান্দায় নীলার সাথে কথা বলো।');
-        actions.playCharacterLine('neela', 'neela_l2_sms');
-        actions.advanceLoopIfNeeded(3);
+        // Scene 2.4: Flashback + Jabbar ambush outside -> Escape via ventilator or get caught!
+        if (actions.onPharmacyEscape) actions.onPharmacyEscape();
+        else {
+          actions.pushSms('Unknown (N)', 'গুড, ফার্মেসির কোডটা খুলে ফেলেছো। এবার তিনতলা বাড়ির বারান্দায় নীলার সাথে কথা বলো।');
+          actions.playCharacterLine('neela', 'neela_l2_sms');
+          actions.advanceLoopIfNeeded(3);
+        }
       } else {
         soundEngine.playSFX('blackout');
         actions.toast('ভুল কোড! রেডিওতে ৯২.৪ → ১০১.৬ → ৮৮.০ ক্রমে ঘুরিয়ে মর্স সিগন্যাল শোনো।');
@@ -210,8 +221,16 @@ export function setupPuzzlesUI(getState, actions) {
             <p style="color:#f87171;margin-top:8px;font-weight:600;">বড় টুইস্ট: ওটা রাফসান নয়, পোড়া দাগ ও সিলভার ব্রেসলেট দেখে চেনা যাচ্ছে ওটা সোহেল!</p>
           `;
           actions.playCharacterLine('rafsan', 'rafsan_l4_cctv');
-          actions.pushSms('পুরোনো রেকর্ডার (REC_OLD_03)', 'ফোনের রেকর্ডারে ৩ বছর আগের অডিও আনলক হয়েছে: “মেইন সুইচ আমি কাটি নাই—ওটা সোহেল!”');
+          actions.pushSms('পুরোনো রেকর্ডার (REC_OLD_03)', 'ফোনের রেকর্ডারে ৩ বছর আগের অডিও আনলক হয়েছে: “মেইন সুইচ আমি কাটি নাই, ওটা সোহেল!”');
+          if (!state.unlockedVoices.some((v) => v.id === 'rec_old_03_voice')) {
+            state.unlockedVoices.push({
+              id: 'rec_old_03_voice',
+              speaker: 'REC_OLD_03 (রাফসান)',
+              text: 'যদি কেউ এইটা শোনে, জানবা মেইন সুইচ আমি কাটি নাই! ওই লোকটা সোহেল, নেতার ছোট ভাই!',
+            });
+          }
           setTimeout(() => actions.playCharacterLine('rafsan', 'rec_old_03_voice'), 5200);
+          setTimeout(() => actions.onPostCctvCall?.(), 11000);
           actions.advanceLoopIfNeeded(5);
         }
       });

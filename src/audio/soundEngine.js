@@ -16,6 +16,8 @@ class SoundEngine {
     this.initialized = false;
     this.rickshawTimer = null;
     this.heartbeatTimer = null;
+    this.radioStaticNode = null;
+    this.radioStaticGain = null;
   }
 
   init() {
@@ -284,7 +286,7 @@ class SoundEngine {
   playDawnBirds() {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
-    // Soft uplifting Dhaka dawn birdsong chirps (True Ending sunrise!)
+    // Soft uplifting Dhaka dawn birdsong + distant morning chime resonance
     [0.0, 0.35, 0.9, 1.22, 1.85, 2.2].forEach((offset, idx) => {
       const osc = this.ctx.createOscillator();
       const g = this.ctx.createGain();
@@ -301,6 +303,104 @@ class SoundEngine {
       osc.start(now + offset);
       osc.stop(now + offset + 0.24);
     });
+    // Warm distant dawn drone chord
+    [220, 277.18, 329.63].forEach((freq) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.025, now + 0.8);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 3.2);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + 3.3);
+    });
+  }
+
+  playCupClink() {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    [0, 0.12].forEach((off, i) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(i === 0 ? 3100 : 3480, now + off);
+      g.gain.setValueAtTime(0.001, now + off);
+      g.gain.exponentialRampToValueAtTime(0.06, now + off + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.14);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(now + off);
+      osc.stop(now + off + 0.16);
+    });
+  }
+
+  playGlassBreak() {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    const len = Math.floor(this.ctx.sampleRate * 0.42);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.3);
+    }
+    const s = this.ctx.createBufferSource();
+    s.buffer = buf;
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 2400;
+    const g = this.ctx.createGain();
+    g.gain.value = 0.28;
+    s.connect(hp);
+    hp.connect(g);
+    g.connect(this.masterGain);
+    s.start(now);
+    // Scattered glass shards ringing
+    [0.02, 0.08, 0.16, 0.25].forEach((off) => {
+      const osc = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 2600 + Math.random() * 2800;
+      og.gain.setValueAtTime(0.055, now + off);
+      og.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.11);
+      osc.connect(og);
+      og.connect(this.masterGain);
+      osc.start(now + off);
+      osc.stop(now + off + 0.12);
+    });
+  }
+
+  startRadioStatic() {
+    if (!this.ctx || this.radioStaticNode) return;
+    const len = this.ctx.sampleRate * 2;
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.35;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1800;
+    bp.Q.value = 0.9;
+    const g = this.ctx.createGain();
+    g.gain.value = this.muted ? 0 : 0.06;
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.masterGain);
+    src.start();
+    this.radioStaticNode = src;
+    this.radioStaticGain = g;
+  }
+
+  stopRadioStatic() {
+    if (this.radioStaticNode) {
+      try { this.radioStaticNode.stop(); } catch { /* ignore */ }
+      this.radioStaticNode = null;
+      this.radioStaticGain = null;
+    }
   }
 
   playSFX(type) {

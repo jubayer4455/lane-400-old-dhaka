@@ -3,6 +3,7 @@ import {
   CLUES,
   ITEMS,
   INITIAL_SMS,
+  RECOVERED_CHAT_L3,
   VOICE_SCRIPTS,
   ENDINGS,
   TIMELINE_NODES,
@@ -46,6 +47,7 @@ function makeDefaultState() {
     jabbarAlly: false,
     aliKeyGiven: false,
     neelaProtected: false,
+    recoveredChatUnlocked: false,
     aliSpoken: false,
     clockPaused: false,
     endingActive: false,
@@ -318,6 +320,16 @@ function advanceLoopIfNeeded(targetLoop) {
     toast(`লুপ ${toBn(state.loop)} আনলক হয়েছে।`);
     persistSave();
   }
+  // Master Script Section 1.খ — Recover 3-year-old chat history on Loop 3+!
+  if (state.loop >= 3 && !state.recoveredChatUnlocked) {
+    state.recoveredChatUnlocked = true;
+    RECOVERED_CHAT_L3.forEach((m) => state.messages.push(m));
+    state.unreadSms += RECOVERED_CHAT_L3.length;
+    phoneUI.notifyUnread(state.unreadSms);
+    toast('ফোনে ৩ বছর আগের (১৪ নভেম্বর, ২০২৩) পুরোনো চ্যাট হিস্ট্রি রিকভার হয়েছে!');
+    addLog('ফোনে ১৪ নভেম্বর, ২০২৩-এর পুরোনো চ্যাট হিস্ট্রি রিকভার হয়েছে।');
+    persistSave();
+  }
 }
 
 function syncRickshawUI(riding) {
@@ -441,6 +453,7 @@ function handleInteract(id) {
     state.aliSpoken = true;
     persistSave();
     if (state.darkroomSolved && !state.aliKeyGiven) {
+      soundEngine.playGlassBreak();
       startDialogue([
         { speaker: 'rafsan', voice: 'rafsan_l4_ali', text: 'চাচা, আর নাটক কইরেন না। ইমরানের চিকিৎসার কাগজগুলা... ওই রাতে ক্যাশ-ব্যাগ না, আপনে পোলাডার রিপোর্ট নিয়া দৌড় দিছিলেন।' },
         {
@@ -456,6 +469,7 @@ function handleInteract(id) {
       ]);
       return;
     }
+    soundEngine.playCupClink();
     startDialogue([{
       speaker: 'ali', voice: 'ali_l1_01',
       text: 'এই বৃষ্টির রাতে ৪০০ নম্বর গলিতে নতুন মানুষ? ভাই, চা টা খাইয়া তাড়াতাড়ি বাইর হইয়া যান। এই গলির রাত ভালো না।',
@@ -463,10 +477,15 @@ function handleInteract(id) {
         ...(state.deductions.includes('ded_ali_innocent')
           ? [{
               label: '[Deduction] চাচা, আমি জানি ইমরানের চিকিৎসার রিপোর্ট বাঁচাতেই দৌড়েছিলেন!', tag: 'সত্য', style: 'secret',
-              effect: () => { state.aliTrust = 100; state.aliKeyGiven = true; addItem('switch_key'); },
+              effect: () => { soundEngine.playGlassBreak(); state.aliTrust = 100; state.aliKeyGiven = true; addItem('switch_key'); },
               next: [{ speaker: 'ali', voice: 'ali_l4_confess', text: 'তুমি... তুমি কে, বাপ? ইমরানের নাম এই গলিতে তিন বছর কেউ মুখে আনে নাই! নেও, মেইন সুইচ বক্সের মাস্টার চাবিটা নেও।' }],
             }]
           : []),
+        {
+          label: '“গ্যাস সিলিন্ডারটা ঠিক আছে তো চাচা?”', tag: 'আস্থা',
+          effect: () => { state.aliTrust = Math.min(100, state.aliTrust + 10); addItem('pharmacy_note'); },
+          next: [{ speaker: 'ali', voice: 'ali_l2_gas', text: 'গ্যাস সিলিন্ডার? না না, ঠিক আছে ভাই। আমার দোকানের পেছনের ড্রয়ারে পুরোনো ডাকঘরের নম্বরটা লেখা আছে, দরকার পড়লে দেইখেন।' }],
+        },
         {
           label: '“আমি ‘এন’ নামের কাউকে খুঁজছি।”', tag: 'চাপ', style: 'danger',
           effect: () => { state.minutes += 1.5; world?.triggerCharacterReaction('ali', 'shock', 2.4); },
@@ -517,9 +536,22 @@ function handleInteract(id) {
         text: 'এই বুড়াই তো সব জানতো! নেতারে খবর দিছিলো, আবার আজকে পুলিশ আনবার লাইগা নাটক করতাছে!',
         choices: [
           {
-            label: 'সিসিটিভি দেখিয়ে জব্বারকে সাক্ষী হতে রাজি করাও', tag: 'Alliance',
+            label: state.deductions.includes('ded_jabbar_witness')
+              ? '[Deduction] লগবুক ও সিসিটিভি দেখিয়ে জব্বারকে সাক্ষী হতে রাজি করাও'
+              : 'সিসিটিভি দেখিয়ে জব্বারকে সাক্ষী হতে রাজি করাও',
+            tag: 'Alliance', style: 'secret',
             effect: () => { state.jabbarAlly = true; state.jabbarSuspicion = Math.max(5, state.jabbarSuspicion - 25); },
             next: [{ speaker: 'jabbar', voice: 'jabbar_l4_flip', text: 'সোহেল... শালা কুত্তা! ওই রাতে আমারে কইছিলো গোডাউন খালি আছে! আমি যদি জানতাম ইমরান ভেতরে... ঠিক আছে, আমি সাক্ষী হমু!' }],
+          },
+          {
+            label: '“নীলা, তুই মেইন রোডের গেটের বাইরে যা। বাকিটা আমি দেখতেছি।”',
+            tag: 'Protect Neela',
+            effect: () => {
+              state.neelaProtected = true;
+              state.neelaTrust = Math.min(100, state.neelaTrust + 15);
+              addClue('secret_polaroid');
+              toast('নীলাকে নিরাপদে সরিয়ে দেওয়ায় সে গোপন পোলারয়েডের সূত্র দিল!');
+            },
           },
           { label: '“এখন সরে যা, তোর হিসাব আলাদা!”', tag: 'Threat', style: 'danger', effect: () => { state.jabbarSuspicion = Math.min(100, state.jabbarSuspicion + 30); } },
         ],
@@ -546,6 +578,15 @@ function handleInteract(id) {
           next: [{ speaker: 'jabbar', voice: 'jabbar_l2_confront', text: 'তুই... তুই কই পাইলি এন-এর খামটা?! আমার লগে চোটপাট মারিস না, পুরান ঢাকার গলিতে ঢুকছস—বাইরে যাওয়ার রাস্তা খুঁইজা পাবি না!' }],
         },
         {
+          label: 'চুপচাপ জব্বারকে দূর থেকে অনুসরণ করো', tag: 'Stealth Follow',
+          effect: () => {
+            addItem('cigarette_sim');
+            addClue('jabbar_sim_drop');
+            advanceLoopIfNeeded(2);
+            toast('তুমি দেখে ফেলেছো—জব্বার ফার্মেসির শাটারের নিচে সিম লুকানো সিগারেটের প্যাকেট ঢুকিয়ে দিচ্ছে!');
+          },
+        },
+        {
           label: 'পড়ে যাওয়া চাবির গোছাটা কুড়িয়ে নাও', tag: 'Observe',
           effect: () => {
             addItem('brass_keys');
@@ -562,10 +603,18 @@ function handleInteract(id) {
       speaker: 'neela', voice: state.loop >= 3 ? 'neela_l3_01' : 'neela_l1_01',
       text: state.loop >= 3 ? 'তিনটা লুপ লাগলো তোমার আমার মুখটা চিনতে, রাফসান? তুমি আমাকে ভেতরে ফেলে রেখে গিয়েছিলে...' : 'ওপরে এসো! জলদি! নিচে থাকা যাবে না, লাইট নিভে যাবে!',
       choices: [
-        { label: '“আমার কিছু মনে পড়ছে না নীলা, আমাকে মাফ কর।”', tag: 'Empathy', effect: () => { state.neelaTrust = Math.min(100, state.neelaTrust + 22); addItem('pocket_watch'); } },
+        {
+          label: '“আমার কিছু মনে পড়ছে না নীলা, আমাকে মাফ কর।”', tag: 'Empathy',
+          effect: () => { state.neelaTrust = Math.min(100, state.neelaTrust + 22); addItem('pocket_watch'); addClue('neela_watch_clue'); },
+        },
+        {
+          label: '“তুই আমাকে এই লুপে আটকে রেখেছিস কেন? ছায়া মানবটা কি তুই?”', tag: 'Confront', style: 'danger',
+          effect: () => { state.neelaTrust = Math.max(10, state.neelaTrust - 8); world?.triggerCharacterReaction('neela', 'shock', 2.4); },
+          next: [{ speaker: 'neela', voice: 'neela_l3_angry', text: 'আমাকে দোষ দিচ্ছো রাফসান? তিন বছর ধরে আমি এই ভাঙা ঘড়ি হাতে সত্যিটা আগলে রেখেছি!' }],
+        },
         {
           label: 'ভাঙা ক্যামেরা লেন্সটা দেখাও', tag: 'Evidence', style: 'secret',
-          effect: () => { state.neelaTrust = Math.min(100, state.neelaTrust + 28); addItem('pocket_watch'); advanceLoopIfNeeded(3); },
+          effect: () => { state.neelaTrust = Math.min(100, state.neelaTrust + 28); addItem('pocket_watch'); addClue('neela_watch_clue'); advanceLoopIfNeeded(3); },
           next: [{ speaker: 'neela', voice: 'neela_l3_lens', text: 'ওটা তোমার ক্যামেরার লেন্স! তার মানে তুমি ওদের সাথে ডিল করোনি... যাও, তিনতলার লাল ডার্করুমে ছবিগুলো ডেভেলপ করো!' }],
         },
       ],
@@ -645,9 +694,10 @@ function openFinalConfrontation() {
 
   startDialogue([
     { speaker: 'sohel', voice: 'sohel_l5_reveal', text: 'তিন বছর ধরে এই গলির মানুষ শান্তিতে ঘুমাইতো, রাফসান। তুই আবার ছবি আর ফাইল নিয়া ফিরা আসলি? তাইলে দেখা যাক—আজ সকাল হয়, নাকি তোদের শেষ রাত!' },
+    { speaker: 'ali', voice: 'ali_l5_brave', text: 'আমার পোলাডার রক্তের হিসাব আজ এই ৪০০ নম্বর গলিতেই হইব, সোহেল!' },
     {
       speaker: 'neela', voice: 'neela_l5_brave',
-      text: 'দশটা পনেরোতে তুমি আগুন লাগাওনি সোহেল—তুমি দশটা চুয়াল্লিশে প্রমাণ পোড়াতে এসেছিলে! কিন্তু আজ আর কারেন্ট যাবে না!',
+      text: 'দশটা পনেরোতে তুমি আগুন লাগাওনি সোহেল, তুমি দশটা চুয়াল্লিশে প্রমাণ পোড়াতে এসেছিলে! কিন্তু আজ আর কারেন্ট যাবে না!',
       choices: [
         ...(hasMasterDeduction ? [{ label: '[Deduction] ডুপ্লিকেট জ্যাকেট আর ব্রেসলেটের প্রমাণ সবার সামনে ফাঁস করো!', tag: 'True+ Ending', style: 'secret', effect: () => { state.aliTrust = 100; state.neelaTrust = 100; showEnding('true'); } }] : []),
         ...(canTrue ? [{ label: 'সব প্রমাণ লাইভ/পুলিশে পাঠাও', tag: 'True Ending', style: 'secret', effect: () => showEnding('true') }] : []),
@@ -705,6 +755,35 @@ function completeJabbarQTE() {
   toast('দারুণ! ফোনের টর্চ চোখে মেরে জব্বারের কাছ থেকে চাবি ও চিরকুট নিয়ে পালিয়েছো!');
 }
 document.getElementById('btn-qte-flash')?.addEventListener('click', completeJabbarQTE);
+
+// Scene 2.4: Maya Pharmacy Flashback & Escape
+function startPharmacyEscape() {
+  const modal = document.getElementById('pharm-escape-overlay');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  soundEngine.playVoice('rafsan_l2_flashback');
+  syncUIBlock();
+}
+document.getElementById('btn-pharm-vent')?.addEventListener('click', () => {
+  document.getElementById('pharm-escape-overlay')?.classList.add('hidden');
+  syncUIBlock();
+  pushSms('Unknown (N)', 'গুড, ভেন্টিলেটর দিয়ে বেরিয়ে পড়েছো! পরের লুপে লোহার পাইপ দিয়ে দোতলার বারান্দায় এসো।');
+  playCharacterLine('neela', 'neela_l2_sms');
+  advanceLoopIfNeeded(3);
+  toast('ভেন্টিলেটর দিয়ে নিরাপদে পালিয়ে এসেছো! (লুপ ৩ আনলক)');
+});
+document.getElementById('btn-pharm-caught')?.addEventListener('click', () => {
+  document.getElementById('pharm-escape-overlay')?.classList.add('hidden');
+  syncUIBlock();
+  triggerTimeLoopReset('দরজায় আগুন ধরে গেল! লুপ ৩-এ আবার জেগে উঠছো...', 3);
+});
+
+// Scene 4.3 -> 4.4 Urgent Call from Neela
+function handlePostCctvCall() {
+  if (state.endingActive || !state.started) return;
+  pushSms('নীলা (কল)', 'রাফসান! জলদি বাইরে আসো! জব্বার আলী চাচার গলায় রড ঠেকাইয়া ধরছে!');
+  soundEngine.playVoice('neela_l4_call');
+}
 
 // Scene 3.4: Darkroom 45s Raid Sequence
 let raidTimerId = null;
@@ -872,7 +951,18 @@ world.setPaused(true);
 
 const phoneUI = setupPhoneUI(() => state, { formatClock, getClue: (id) => CLUES[id], openEvidence });
 const clueBoardUI = setupClueBoardUI(() => state, { toast, addLog, updateHUD });
-const puzzlesUI = setupPuzzlesUI(() => state, { addClue, addItem, addLog, toast, pushSms, playCharacterLine, advanceLoopIfNeeded, onDarkroomRaid: startDarkroomRaid });
+const puzzlesUI = setupPuzzlesUI(() => state, {
+  addClue,
+  addItem,
+  addLog,
+  toast,
+  pushSms,
+  playCharacterLine,
+  advanceLoopIfNeeded,
+  onDarkroomRaid: startDarkroomRaid,
+  onPharmacyEscape: startPharmacyEscape,
+  onPostCctvCall: handlePostCctvCall,
+});
 
 // Accessible Modal Focus Trap + Escape/Opener Return
 let lastFocusedBeforeModal = null;
@@ -901,7 +991,9 @@ document.addEventListener('keydown', (e) => {
 
 document.querySelectorAll('[data-close]').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.getElementById(btn.dataset.close).classList.add('hidden');
+    const id = btn.dataset.close;
+    document.getElementById(id).classList.add('hidden');
+    if (id === 'puzzle-modal') soundEngine.stopRadioStatic();
     lastFocusedBeforeModal?.focus?.();
     syncUIBlock();
   });
@@ -933,11 +1025,12 @@ document.getElementById('btn-start').addEventListener('click', () => {
   state.userPhotos = photos;
   persistSave();
   launchGameplay();
-  toast('রাত ১০:০০ PM — চায়ের দোকানের বেঞ্চে জেগে উঠলে! ফোনে মেসেজ এসেছে (P চাপো)।');
+  toast('রাত ১০:০০ PM: চায়ের দোকানের বেঞ্চে জেগে উঠলে! ফোনে মেসেজ এসেছে (P চাপো)।');
   setTimeout(() => {
     startDialogue([{
       speaker: 'rafsan',
-      text: 'বৃষ্টির শব্দ... মাথাটা ভোঁ ভোঁ করছে। রাত ঠিক ১০:০০ PM—আমার ফোনে কে যেন লিখছে ১০:৪৪-এর আগে সত্যিটা বের করতে! আগে সামনে আলী চাচার সাথে কথা বলি।',
+      voice: 'rafsan_l1_wake',
+      text: 'বৃষ্টির শব্দ... মাথাটা ভোঁ ভোঁ করছে। রাত ঠিক ১০:০০ PM। আমার ফোনে কে যেন লিখছে ১০:৪৪-এর আগে সত্যিটা বের করতে! আগে সামনে আলী চাচার সাথে কথা বলি।',
     }]);
   }, 450);
 });
@@ -957,6 +1050,45 @@ document.getElementById('btn-title-timeline')?.addEventListener('click', openTim
 document.getElementById('btn-timeline')?.addEventListener('click', openTimelineModal);
 document.getElementById('btn-rickshaw')?.addEventListener('click', () => toggleRickshawRide(true));
 
+// Master Script Section 11 — 45-Second Playable Viral Teaser / Trailer Mode!
+let teaserTimers = [];
+function stopViralTeaser() {
+  teaserTimers.forEach((id) => clearTimeout(id));
+  teaserTimers = [];
+  soundEngine.stopVoice();
+  world.setLightsOff(false);
+  world.setPaused(true);
+  document.getElementById('teaser-overlay')?.classList.add('hidden');
+  titleScreen.classList.remove('hidden');
+  titleScreen.classList.add('active');
+}
+function playViralTeaser() {
+  stopViralTeaser();
+  soundEngine.init();
+  soundEngine.resume();
+  titleScreen.classList.remove('active');
+  titleScreen.classList.add('hidden');
+  world.setPaused(false);
+  world.setUIBlocked(true);
+  const ov = document.getElementById('teaser-overlay');
+  const cap = document.getElementById('teaser-caption');
+  ov?.classList.remove('hidden');
+
+  const beats = [
+    [0, () => { world.setCameraPose(-9.2, 2.2, 16.5, 0, -0.05); cap.textContent = '“পুরান ঢাকার এই গলিতে রাত ১০টার পর ঢুকলে... সে আর সকাল দেখে না।”'; soundEngine.playVoice('teaser_hook'); }],
+    [7000, () => { world.teleportTo('tea'); cap.textContent = 'আলী চাচা: “ভাই, চা টা খাইয়া তাড়াতাড়ি বাইর হইয়া যান।”'; soundEngine.playVoice('ali_l1_01'); }],
+    [13500, () => { world.setCameraPose(7.2, 2.0, -14, -1.55, 0.05); cap.textContent = 'দেয়ালে লাল রঙে লেখা: ১০:৪৪!'; soundEngine.playSFX('thunder'); }],
+    [17500, () => { world.setLightsOff(true); cap.textContent = 'রাত ১০:৪৪ PM: সব লাইট নিভে গেল...'; soundEngine.playSFX('blackout'); }],
+    [21500, () => { world.setLightsOff(false); world.teleportTo('balcony'); cap.textContent = '“তিনটা লুপ লাগলো তোমার আমার মুখটা চিনতে, রাফসান?”'; soundEngine.playSFX('rewind'); soundEngine.playVoice('neela_l3_01'); }],
+    [29000, () => { world.teleportTo('climax'); cap.textContent = 'হুডি পরা লোকটার হাতে জ্বলছে লাইটার...'; soundEngine.playVoice('sohel_l1_kill'); }],
+    [35000, () => { world.setCameraPose(0, 3.2, -26, 0, 0.02); cap.textContent = 'পুরান ঢাকার ৪০০ নম্বর গলি — তুমি কি লুপ ভাঙতে পারবে?'; soundEngine.playVoice('teaser_end'); }],
+    [43500, stopViralTeaser],
+  ];
+  beats.forEach(([ms, fn]) => teaserTimers.push(setTimeout(fn, ms)));
+}
+document.getElementById('btn-teaser')?.addEventListener('click', playViralTeaser);
+document.getElementById('btn-teaser-skip')?.addEventListener('click', stopViralTeaser);
+
 function toggleTorch() {
   const on = world.toggleFlashlight();
   const btn = document.getElementById('btn-flashlight');
@@ -971,6 +1103,9 @@ function toggleTorch() {
 async function takePhoto() {
   if (!state.started || state.endingActive) return;
   const flash = document.getElementById('shutter-flash');
+  const vf = document.getElementById('dslr-viewfinder');
+  vf?.classList.remove('hidden');
+  setTimeout(() => vf?.classList.add('hidden'), 650);
   flash.classList.add('active');
   setTimeout(() => flash.classList.remove('active'), 140);
   soundEngine.playShutter();
@@ -1020,8 +1155,13 @@ document.getElementById('btn-clueboard').addEventListener('click', (e) => { last
 document.getElementById('btn-inventory').addEventListener('click', (e) => {
   lastFocusedBeforeModal = e.currentTarget;
   const grid = document.getElementById('inventory-grid');
+  const hasWatch = state.items.includes('pocket_watch');
   grid.innerHTML = state.items.length
-    ? state.items.map((id) => `<div class="item-tile"><h4>${ITEMS[id].name}</h4><p>${ITEMS[id].desc}</p></div>`).join('')
+    ? state.items.map((id) => {
+        const it = ITEMS[id];
+        const tag = it.memoryLocked || hasWatch ? ' <small style="color:#3ec4b6;">[মেমোরি-লকড]</small>' : '';
+        return `<div class="item-tile"><h4>${it.name}${tag}</h4><p>${it.desc}</p></div>`;
+      }).join('')
     : '<p style="color:#94a3b8;">ব্যাগ এখনো খালি।</p>';
   document.getElementById('inventory-modal').classList.remove('hidden');
   document.querySelector('#inventory-modal .modal-close')?.focus();
@@ -1109,6 +1249,8 @@ document.getElementById('btn-reset-save').addEventListener('click', async () => 
 });
 
 window.addEventListener('keydown', (e) => {
+  // Stop 45s teaser anytime via Escape (even from title screen!)
+  if (e.code === 'Escape' && teaserTimers.length) { stopViralTeaser(); return; }
   if (!state.started || state.endingActive) return;
   if (e.code === 'KeyE' && !anyModalOpen() && lastInteractable) handleInteract(lastInteractable.id);
   else if (e.code === 'KeyR' && !anyModalOpen()) toggleRickshawRide(true);

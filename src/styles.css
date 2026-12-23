@@ -215,6 +215,28 @@ button:focus-visible, input:focus-visible, a:focus-visible {
   z-index: 90; transition: opacity 0.16s ease;
 }
 #shutter-flash.active { opacity: 0.85; }
+#dslr-viewfinder {
+  position: fixed; inset: 48px; border: 2px solid rgba(250, 204, 21, 0.78);
+  border-radius: 6px; pointer-events: none; z-index: 86;
+  display: flex; align-items: flex-end; justify-content: flex-end; padding: 12px;
+}
+#dslr-viewfinder span {
+  font-family: var(--font-mono); font-size: 0.8rem; color: #fde047;
+  background: rgba(8, 12, 20, 0.78); padding: 4px 10px; border-radius: 4px;
+}
+#teaser-overlay {
+  position: fixed; inset: 0; z-index: 75; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  padding: 0 20px 64px;
+  background: linear-gradient(180deg, rgba(0,0,0,0.55) 0%, transparent 25%, transparent 65%, rgba(0,0,0,0.82) 100%);
+}
+.teaser-caption {
+  font-family: var(--font-serif); font-size: clamp(1.25rem, 2.8vw, 2.1rem);
+  color: #fef08a; text-align: center; max-width: 780px;
+  background: rgba(8, 12, 20, 0.78); border: 1px solid var(--amber);
+  border-radius: var(--radius-md); padding: 14px 24px; margin-bottom: 14px;
+}
+.teaser-skip { pointer-events: auto; min-height: 44px; }
 .hud-icon-btn {
   position: relative; background: var(--surface); border: 1px solid var(--border-subtle);
   color: var(--text); border-radius: var(--radius-sm); padding: 8px 12px;
@@ -298,8 +320,9 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 .dialogue-choices { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .choice-btn {
   text-align: left; background: rgba(255,255,255,0.05); border: 1px solid var(--border-subtle);
-  color: #f1f5f9; border-radius: var(--radius-sm); padding: 9px 12px; font-family: var(--font-bn);
-  font-size: 0.94rem; cursor: pointer; transition: background-color 0.14s ease, border-color 0.14s ease;
+  color: #f1f5f9; border-radius: var(--radius-sm); padding: 10px 14px; min-height: 44px;
+  font-family: var(--font-bn); font-size: 0.94rem; cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 .choice-btn:hover { background: rgba(245,174,72,0.16); border-color: var(--amber); }
 .choice-btn .tag { font-size: 0.76rem; color: var(--teal); margin-right: 6px; font-weight: 700; }

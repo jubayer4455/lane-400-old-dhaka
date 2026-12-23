@@ -7,7 +7,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>পুরান ঢাকার ৪০০ নম্বর গলি — Lane 400 (v4.0)</title>
+  <title>পুরান ঢাকার ৪০০ নম্বর গলি — Lane 400 (v4.5)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
@@ -20,6 +20,13 @@
   <div id="danger-flash" class="overlay-fx"></div>
   <div id="lightning-flash"></div>
   <div id="shutter-flash"></div>
+  <div id="dslr-viewfinder" class="hidden" aria-hidden="true">
+    <span>REC • ISO 1600 • 1/125s</span>
+  </div>
+  <div id="teaser-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="৪৫ সেকেন্ডের টিজার">
+    <div id="teaser-caption" class="teaser-caption">পুরান ঢাকার ৪০০ নম্বর গলি</div>
+    <button id="btn-teaser-skip" type="button" class="btn-ghost teaser-skip">টিজার বন্ধ করো</button>
+  </div>
   <div id="blackout-screen" class="overlay-fx">
     <div id="blackout-text"></div>
   </div>
@@ -32,7 +39,7 @@
   <section id="title-screen" class="screen active">
     <div class="title-bg" style="background: linear-gradient(90deg, rgba(7,10,16,0.94) 0%, rgba(7,10,16,0.62) 55%, rgba(7,10,16,0.86) 100%), url('./portraits/keyart.jpg') center/cover no-repeat, #0b1018;"></div>
     <div class="title-content">
-      <div class="title-kicker">পুরান ঢাকার টাইম-লুপ ডিটেকটিভ থ্রিলার • সংস্করণ ৪.০</div>
+      <div class="title-kicker">পুরান ঢাকার টাইম-লুপ ডিটেকটিভ থ্রিলার • সংস্করণ ৪.৫</div>
       <h1 class="game-title">পুরান ঢাকার<br />৪০০ নম্বর গলি</h1>
       <p class="game-subtitle">“রাত ১০:৪৪ হওয়ার আগে পুরো শহরের দোকান, রিকশা, পত্রিকা স্টল ও বুড়িগঙ্গা ঘাটের সূত্র মেলাও, নইলে এই রাত আর কখনো শেষ হবে না।”</p>
       <div id="save-summary" class="save-summary hidden"></div>
@@ -40,6 +47,7 @@
         <button id="btn-continue" class="btn-primary hidden">আগের খেলা চালিয়ে যাও</button>
         <button id="btn-start" class="btn-primary">নতুন খেলা শুরু করো</button>
         <button id="btn-title-timeline" class="btn-ghost">টাইমলাইন ও ৬ এন্ডিং</button>
+        <button id="btn-teaser" class="btn-ghost">টিজার দেখো (৪৫ সেকেন্ড)</button>
         <button id="btn-controls-toggle" class="btn-ghost">কন্ট্রোল গাইড</button>
       </div>
       <div id="controls-guide" class="controls-guide hidden">
@@ -54,7 +62,7 @@
         <span><b>P</b> ফোন</span>
         <span><b>C</b> ক্লু-বোর্ড</span>
       </div>
-      <p class="title-footnote">৩৪টি বাংলা ভয়েস, রিয়েল 3D ঢাকার গাড়ি ও রিকশা রাইড, ৪টি অধ্যায়, ৯টি লোকেশন, ৬টি এন্ডিং।</p>
+      <p class="title-footnote">৪২টি বাংলা ভয়েস, সম্পূর্ণ স্ক্রিপ্ট, ৪টি অধ্যায়, ১০টি জোন, ৬টি ভিন্ন এন্ডিং।</p>
     </div>
   </section>
 
@@ -77,6 +85,18 @@
       <div class="qte-timer-track"><div id="qte-timer-bar"></div></div>
       <div id="qte-seconds" class="qte-seconds">৬ সেকেন্ড</div>
       <button id="btn-qte-flash" type="button" class="btn-primary">F চেপে টর্চ চোখে মারো!</button>
+    </div>
+  </div>
+
+  <!-- SCENE 2.4: MAYA PHARMACY FLASHBACK & ESCAPE -->
+  <div id="pharm-escape-overlay" class="modal hidden" role="dialog" aria-modal="true" aria-label="ফার্মেসি থেকে পালানো">
+    <div class="panel-card qte-card">
+      <h2>ফ্ল্যাশব্যাক ও জব্বারের ঘেরাও!</h2>
+      <p id="pharm-escape-text">লেন্স হাতে নিতেই আগুনের স্মৃতি ফিরল! বাইরে থেকে জব্বার চিৎকার করছে: “শালা ভেতরেই আছে! দরজাটা লাগা!”</p>
+      <div class="dialogue-choices" style="margin-top:12px;">
+        <button id="btn-pharm-vent" type="button" class="choice-btn secret"><span class="tag">[Escape]</span>পেছনের ভেন্টিলেটর দিয়ে পালাও</button>
+        <button id="btn-pharm-caught" type="button" class="choice-btn danger"><span class="tag">[Caught]</span>দরজার সামনে দাঁড়িয়ে থাকো</button>
+      </div>
     </div>
   </div>
 

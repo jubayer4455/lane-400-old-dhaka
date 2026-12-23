@@ -777,7 +777,7 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onSteal
   scene.add(boat);
   interactables.push({ id: 'majhi', label: 'রহমত মাঝির নৌকা ও সাক্ষ্য', obj: boat, pos: new THREE.Vector3(0, 1.0, -116), radius: 8.5 });
 
-  // Living 3D Shopkeepers inside shops & food carts (zero empty counters!)
+  // Living 3D Shopkeepers inside ALL shops & food carts (zero empty counters!)
   function addStaticShopkeeper(role, x, y, z, rotY) {
     const npc = createAnimatedCharacter3D(role);
     npc.root.position.set(x, y, z);
@@ -788,8 +788,34 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onSteal
   }
   addStaticShopkeeper('vendor', 10.6, 0.24, 2.0, -Math.PI / 2);     // Noor Electronics owner
   addStaticShopkeeper('vendor', 10.1, 0.24, -9.0, -Math.PI / 2);    // Rahim Mama Fuchka vendor
+  addStaticShopkeeper('vendor', 10.6, 0.24, -22.0, -Math.PI / 2);   // New Fashion House owner
+  addStaticShopkeeper('vendor', -10.1, 0.24, -33.0, Math.PI / 2);   // Haji Garom Jilapi vendor
   addStaticShopkeeper('vendor', 10.6, 0.24, -36.0, -Math.PI / 2);   // Mama Sweets vendor
+  addStaticShopkeeper('vendor', 10.1, 0.24, -56.0, -Math.PI / 2);   // Kebab & Cha Corner vendor
   addStaticShopkeeper('vendor', -10.35, 0.24, -100.0, Math.PI / 2); // Chawkbazar Newsstand seller
+
+  // Map Location #0: Old Dhaka Alley Entrance Overhead Sign & Locked Side Grill Gate (z = 13.5)
+  const gatePostL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 4.8, 0.32), darkMetal);
+  gatePostL.position.set(-10.8, 2.4, 13.2);
+  const gatePostR = new THREE.Mesh(new THREE.BoxGeometry(0.32, 4.8, 0.32), darkMetal);
+  gatePostR.position.set(-7.6, 2.4, 13.2);
+  const gateArch = new THREE.Mesh(
+    new THREE.BoxGeometry(4.4, 1.05, 0.16),
+    new THREE.MeshBasicMaterial({ map: createBengaliSignTexture({ title: '৪০০ নম্বর গলি', subtitle: 'রাত ১০টার পর প্রবেশ নিষেধ', bg: '#1e1b18', border: '#f59e0b', titleColor: '#fde047', glow: true, fontSize: 66 }) })
+  );
+  gateArch.position.set(-9.2, 4.9, 13.2);
+  gateArch.rotation.y = Math.PI;
+  scene.add(gatePostL, gatePostR, gateArch);
+
+  // Ali Chacha Tea Stall Signature Details: Bakharkhani glass jar + vintage wall calendar
+  const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.42, 10), clearGlassMat);
+  jar.position.set(-10.15, 1.42, 2.2);
+  const jarLid = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.05, 10), new THREE.MeshStandardMaterial({ color: '#b91c1c' }));
+  jarLid.position.set(-10.15, 1.65, 2.2);
+  const cal = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.72), new THREE.MeshBasicMaterial({ color: '#fef3c7' }));
+  cal.position.set(-11.72, 2.35, 3.8);
+  cal.rotation.y = Math.PI / 2;
+  scene.add(jar, jarLid, cal);
 
   // 3 Real PointLights for silky FPS
   const streetLights = [];
@@ -811,6 +837,14 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onSteal
       else if (vType === 'bus') soundEngine.playBusHorn();
       else soundEngine.playDhakaHorn();
     },
+  });
+
+  // Mark the Black SUV vehicle as a Smart Raycast DSLR Photo Clue target!
+  traffic.vehicles.forEach((v) => {
+    if (v.type === 'suv') {
+      v.group.userData.photoClue = { id: 'photo_suv', label: 'কালো SUV (ঢাকা মেট্রো-ঘ ১৮-৯৯০১)' };
+      photoTargets.push(v.group);
+    }
   });
 
   const rickshawInteractItem = {
@@ -1282,6 +1316,14 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onSteal
       camera.position.set(z.x, playerBaseY, z.z);
       yaw = z.yaw;
       pitch = z.pitch;
+    },
+    setCameraPose(x, y, z, nextYaw, nextPitch) {
+      if (traffic.isRiding()) traffic.toggleRide(camera.position);
+      onBalcony = false;
+      playerBaseY = y;
+      camera.position.set(x, y, z);
+      yaw = nextYaw;
+      pitch = nextPitch;
     },
     startSunrise() {
       sunriseActive = true;
