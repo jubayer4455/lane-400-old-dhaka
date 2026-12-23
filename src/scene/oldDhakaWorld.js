@@ -3,70 +3,84 @@ import {
   createBengaliSignTexture,
   createBillboardTexture,
   createDhakaAsphaltTexture,
+  createAsphaltRoughnessTexture,
+  createLightPoolTexture,
+  createStripedAwningTexture,
+  createCarromBoardTexture,
   createSidewalkBrickTexture,
   createCurbStripeTexture,
   createBrickTexture,
-  createRickshawArtTexture,
   createBangladeshFlagTexture,
   createShutterTexture,
   createGraffitiTexture,
 } from './bengaliTextures.js';
 import { createAnimatedCharacter3D } from './characterRig3D.js';
 import { tryLoadRealisticGLB } from './glbCharacterLoader.js';
+import { createDhakaTrafficSystem } from './dhakaVehicles.js';
 import { soundEngine } from '../audio/soundEngine.js';
 
 export const ZONE_TARGETS = {
-  tea: { x: -4.2, z: 6.5, yaw: 0.72, pitch: -0.02 },
-  alley: { x: 0.0, z: -12.0, yaw: 0.0, pitch: -0.03 },
-  shops: { x: 4.0, z: -26.0, yaw: -1.15, pitch: -0.02 },
-  house: { x: -3.2, z: -42.0, yaw: 0.65, pitch: 0.08 },
-  pharmacy: { x: -3.2, z: -58.0, yaw: 0.85, pitch: 0.0 },
-  control: { x: -3.2, z: -74.0, yaw: 0.85, pitch: -0.02 },
-  climax: { x: 0.0, z: -86.0, yaw: 0.0, pitch: 0.02 },
-  chawkbazar: { x: -2.0, z: -98.0, yaw: 0.35, pitch: 0.0 },
+  tea: { x: -4.4, z: 6.5, yaw: 0.72, pitch: -0.02 },
+  alley: { x: -7.8, z: -12.0, yaw: 0.0, pitch: -0.03 },
+  shops: { x: 8.2, z: -24.0, yaw: -1.15, pitch: -0.02 },
+  house: { x: -7.6, z: -42.0, yaw: 0.65, pitch: 0.08 },
+  pharmacy: { x: -7.6, z: -58.0, yaw: 0.85, pitch: 0.0 },
+  control: { x: -7.6, z: -74.0, yaw: 0.85, pitch: -0.02 },
+  climax: { x: -3.2, z: -83.5, yaw: 0.0, pitch: 0.02 },
+  chawkbazar: { x: -7.2, z: -98.0, yaw: 0.35, pitch: 0.0 },
   ghat: { x: 0.0, z: -112.0, yaw: 0.0, pitch: -0.05 },
 };
 
-export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'default', stencil: false, preserveDrawingBuffer: true });
-  const isLowEnd = (navigator.hardwareConcurrency || 4) <= 4 || /intel|uhd|hd graphics|swiftshader|llvmpipe/i.test(renderer.capabilities.isWebGL2 ? (renderer.getContext().getParameter(renderer.getContext().RENDERER) || '') : '');
+export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onStealthSpotted, onLightning }) {
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: false,
+    powerPreference: 'default',
+    stencil: false,
+    preserveDrawingBuffer: true,
+  });
+  const gl = renderer.getContext();
+  const rendererName = renderer.capabilities.isWebGL2 ? (gl.getParameter(gl.RENDERER) || '') : '';
+  const isLowEnd = (navigator.hardwareConcurrency || 4) <= 4 || /intel|uhd|hd graphics|swiftshader|llvmpipe/i.test(rendererName);
   let qualityMode = isLowEnd ? 'smooth' : 'balanced';
-  const getPixelRatioForMode = (m) => m === 'smooth' ? Math.min(window.devicePixelRatio, 0.85) : m === 'balanced' ? 1.0 : Math.min(window.devicePixelRatio, 1.5);
+  const getPixelRatioForMode = (m) =>
+    m === 'smooth' ? Math.min(window.devicePixelRatio, 0.88) : m === 'balanced' ? 1.05 : Math.min(window.devicePixelRatio, 1.5);
   renderer.setPixelRatio(getPixelRatioForMode(qualityMode));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = false;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.48;
+  renderer.toneMappingExposure = 1.5;
 
+  const baseSkyHex = 0x111e36;
+  const flashSkyHex = 0x5d7aa6;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#132038');
-  scene.fog = new THREE.FogExp2('#162440', 0.0115);
+  scene.background = new THREE.Color(baseSkyHex);
+  scene.fog = new THREE.FogExp2('#15233d', 0.0108);
 
   const interactables = [];
   const characterRigs = {};
-  const vehicles = [];
   const pedestrians = [];
+  const dogs = [];
 
-  const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 220);
-  camera.position.set(-4.2, 1.72, 6.5);
+  const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 230);
+  camera.position.set(-4.4, 1.72, 6.5);
 
-  // Starry Night Sky + Glowing Moon + Flying Airplane!
-  const starsCount = 260;
+  // Starry Night Sky + Glowing Moon + Halo + Flying Airplane!
+  const starsCount = 280;
   const starsGeo = new THREE.BufferGeometry();
   const starsPos = new Float32Array(starsCount * 3);
   for (let i = 0; i < starsCount; i++) {
-    starsPos[i * 3] = (Math.random() - 0.5) * 200;
-    starsPos[i * 3 + 1] = 28 + Math.random() * 55;
-    starsPos[i * 3 + 2] = 20 - Math.random() * 200;
+    starsPos[i * 3] = (Math.random() - 0.5) * 210;
+    starsPos[i * 3 + 1] = 28 + Math.random() * 56;
+    starsPos[i * 3 + 2] = 20 - Math.random() * 210;
   }
   starsGeo.setAttribute('position', new THREE.BufferAttribute(starsPos, 3));
-  scene.add(new THREE.Points(starsGeo, new THREE.PointsMaterial({ color: '#e2e8f0', size: 0.7 })));
+  scene.add(new THREE.Points(starsGeo, new THREE.PointsMaterial({ color: '#e2e8f0', size: 0.72 })));
 
-  const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(4.2, 20), new THREE.MeshBasicMaterial({ color: '#fef9c3' }));
+  const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(4.2, 22), new THREE.MeshBasicMaterial({ color: '#fef9c3' }));
   moonDisc.position.set(28, 48, -145);
   scene.add(moonDisc);
 
-  // Distant flying airplane with blinking wingtip lights!
   const airplane = new THREE.Group();
   airplane.add(new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 3.2), new THREE.MeshBasicMaterial({ color: '#cbd5e1' })));
   airplane.add(new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.12, 0.85), new THREE.MeshBasicMaterial({ color: '#94a3b8' })));
@@ -80,67 +94,128 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
   airplane.rotation.y = 0.25;
   scene.add(airplane);
 
-  // Bright balanced night city lighting (only 3 real PointLights + clean Hemisphere & Directional!)
-  scene.add(new THREE.HemisphereLight('#a8cbf7', '#4a3c2f', 1.35));
-  const moonLight = new THREE.DirectionalLight('#cbe0ff', 1.05);
+  // Night City Lighting (3 PointLights + Hemisphere + Directional Moon & Lightning Surge!)
+  const hemiLight = new THREE.HemisphereLight('#a8cbf7', '#4a3c2f', 1.38);
+  scene.add(hemiLight);
+  const moonLight = new THREE.DirectionalLight('#cbe0ff', 1.08);
   moonLight.position.set(18, 40, 20);
   scene.add(moonLight);
-  const cityFill = new THREE.DirectionalLight('#ffd59a', 0.55);
+  const cityFill = new THREE.DirectionalLight('#ffd59a', 0.58);
   cityFill.position.set(-12, 18, -45);
   scene.add(cityFill);
 
-  // Shared materials
-  const roadMat = new THREE.MeshStandardMaterial({ map: createDhakaAsphaltTexture(), roughness: 0.62, metalness: 0.15 });
-  const sidewalkMat = new THREE.MeshStandardMaterial({ map: createSidewalkBrickTexture(), roughness: 0.82 });
-  const curbMat = new THREE.MeshStandardMaterial({ map: createCurbStripeTexture(), roughness: 0.7 });
-  const darkMetal = new THREE.MeshStandardMaterial({ color: '#1b2029', roughness: 0.45, metalness: 0.75 });
-  const woodMat = new THREE.MeshStandardMaterial({ color: '#5c3c24', roughness: 0.82 });
-  const treeFoliageMat = new THREE.MeshStandardMaterial({ color: '#155e2c', roughness: 0.85 });
-  const trunkMat = new THREE.MeshStandardMaterial({ color: '#4e3524', roughness: 0.9 });
-  const brickWarm = new THREE.MeshStandardMaterial({ map: createBrickTexture('#5c3c31'), roughness: 0.86 });
-  const brickCream = new THREE.MeshStandardMaterial({ map: createBrickTexture('#6c665d'), roughness: 0.86 });
-  const brickTeal = new THREE.MeshStandardMaterial({ map: createBrickTexture('#2e4c52'), roughness: 0.86 });
-  const brickRose = new THREE.MeshStandardMaterial({ map: createBrickTexture('#5a4248'), roughness: 0.86 });
-  const shutterBlue = new THREE.MeshStandardMaterial({ map: createShutterTexture('#223955'), roughness: 0.6 });
-  const shutterRust = new THREE.MeshStandardMaterial({ map: createShutterTexture('#4f3126'), roughness: 0.7 });
+  // Shared PBR & Procedural Materials (including Wet Puddle Roughness Map!)
+  const roadMat = new THREE.MeshStandardMaterial({
+    map: createDhakaAsphaltTexture(),
+    roughnessMap: createAsphaltRoughnessTexture(),
+    roughness: 0.78,
+    metalness: 0.22,
+  });
+  const sidewalkMat = new THREE.MeshStandardMaterial({ map: createSidewalkBrickTexture(), roughness: 0.76 });
+  const curbMat = new THREE.MeshStandardMaterial({ map: createCurbStripeTexture(), roughness: 0.68 });
+  const darkMetal = new THREE.MeshStandardMaterial({ color: '#1b2029', roughness: 0.42, metalness: 0.78 });
+  const woodMat = new THREE.MeshStandardMaterial({ color: '#5c3c24', roughness: 0.8 });
+  const treeFoliageDark = new THREE.MeshStandardMaterial({ color: '#14532d', roughness: 0.78 });
+  const treeFoliageMid = new THREE.MeshStandardMaterial({ color: '#166534', roughness: 0.74 });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: '#4a3221', roughness: 0.88 });
+  const brickWarm = new THREE.MeshStandardMaterial({ map: createBrickTexture('#5c3c31'), roughness: 0.84 });
+  const brickCream = new THREE.MeshStandardMaterial({ map: createBrickTexture('#6c665d'), roughness: 0.84 });
+  const brickTeal = new THREE.MeshStandardMaterial({ map: createBrickTexture('#2e4c52'), roughness: 0.84 });
+  const brickRose = new THREE.MeshStandardMaterial({ map: createBrickTexture('#5a4248'), roughness: 0.84 });
+  const shutterRust = new THREE.MeshStandardMaterial({ map: createShutterTexture('#4f3126'), roughness: 0.68 });
   const bulbWarmMat = new THREE.MeshBasicMaterial({ color: '#fde073' });
   const bulbTealMat = new THREE.MeshBasicMaterial({ color: '#5eead4' });
+  const clearGlassMat = new THREE.MeshStandardMaterial({ color: '#bae6fd', roughness: 0.12, metalness: 0.3, transparent: true, opacity: 0.36 });
 
-  // WIDE MULTI-LANE DHAKA AVENUE (16m roadway + 4.5m sidewalks each side = 25m wide city corridor, 140m long!)
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(16, 134), roadMat);
+  const warmPoolMat = new THREE.MeshBasicMaterial({
+    map: createLightPoolTexture('rgba(253, 224, 115, 0.36)', 'rgba(245, 158, 11, 0.14)'),
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const tealPoolMat = new THREE.MeshBasicMaterial({
+    map: createLightPoolTexture('rgba(94, 234, 212, 0.34)', 'rgba(20, 184, 166, 0.13)'),
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+
+  function addGroundLightPool(x, z, size = 5.6, isTeal = false, y = 0.025) {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(size, size), isTeal ? tealPoolMat : warmPoolMat);
+    p.rotation.x = -Math.PI / 2;
+    p.position.set(x, y, z);
+    scene.add(p);
+  }
+
+  // WIDE 4-LANE RAIN-SOAKED DHAKA AVENUE
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(16, 136), roadMat);
   road.rotation.x = -Math.PI / 2;
   road.position.set(0, 0, -49);
   scene.add(road);
 
-  // Interlocking Red/Tan Brick Sidewalks + Black/Yellow Striped Curbs on both sides!
+  // Interlocking Red/Tan Brick Sidewalks + Black/Yellow Striped Curbs
   [-10.2, 10.2].forEach((sx) => {
-    const sw = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.24, 134), sidewalkMat);
+    const sw = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.24, 136), sidewalkMat);
     sw.position.set(sx, 0.12, -49);
     scene.add(sw);
-    const curb = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 134), curbMat);
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 136), curbMat);
     curb.position.set(sx < 0 ? -7.95 : 7.95, 0.13, -49);
     scene.add(curb);
   });
 
-  // Center Median Divider (Black-and-yellow striped!) with trees & bushes!
+  // Center Median Divider
   const median = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.26, 118), curbMat);
   median.position.set(0, 0.13, -48);
   scene.add(median);
 
-  // Conical Trees & Bushes lining the Center Divider (just like Dhaka city avenue!)
-  for (let z = 6; z >= -104; z -= 11) {
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 1.8, 6), trunkMat);
-    trunk.position.set(0, 1.0, z);
-    scene.add(trunk);
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.85, 2.5, 8), treeFoliageMat);
-    cone.position.set(0, 2.9, z);
-    scene.add(cone);
-    const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 0), treeFoliageMat);
-    bush.position.set(0, 0.45, z - 5.2);
+  // LUSH ORGANIC BANGLADESHI AVENUE TREES (Mango / Neem / Banyan rounded multi-canopy instead of pine cones!)
+  for (let z = 9; z >= -101; z -= 18) {
+    const tg = new THREE.Group();
+    tg.position.set(0, 0.24, z);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 2.0, 7), trunkMat);
+    trunk.position.y = 1.0;
+    tg.add(trunk);
+
+    [
+      [0, 2.65, 0, 1.05, treeFoliageMid],
+      [-0.55, 2.35, 0.3, 0.78, treeFoliageDark],
+      [0.58, 2.4, -0.25, 0.8, treeFoliageDark],
+      [0.05, 3.25, -0.1, 0.76, treeFoliageMid],
+    ].forEach(([cx, cy, cz, r, mat]) => {
+      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), mat);
+      crown.scale.set(1.08, 0.82, 1.05);
+      crown.position.set(cx, cy, cz);
+      tg.add(crown);
+    });
+    scene.add(tg);
+
+    const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.46, 1), treeFoliageDark);
+    bush.scale.set(1.1, 0.75, 1.3);
+    bush.position.set(0, 0.44, z - 9);
     scene.add(bush);
   }
 
-  // ICONIC WAVING BANGLADESH FLAG on the Center Divider!
+  // DOUBLE-ARM DHAKA STREETLAMP POLES + WET ASPHALT LIGHT-POOLS!
+  for (let z = 2; z >= -102; z -= 21) {
+    const lp = new THREE.Group();
+    lp.position.set(0, 0.24, z);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 6.2, 8), darkMetal);
+    pole.position.y = 3.1;
+    lp.add(pole);
+    [-1, 1].forEach((dirX) => {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.08, 0.08), darkMetal);
+      arm.position.set(dirX * 0.86, 6.12, 0);
+      arm.rotation.z = dirX * 0.12;
+      lp.add(arm);
+      const fixture = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.22), bulbWarmMat);
+      fixture.position.set(dirX * 1.66, 6.16, 0);
+      lp.add(fixture);
+      addGroundLightPool(dirX * 2.6, z, 6.8, false, 0.022);
+    });
+    scene.add(lp);
+  }
+
+  // ICONIC WAVING BANGLADESH FLAG
   const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 7.6, 8), darkMetal);
   flagPole.position.set(0, 3.8, -10.5);
   scene.add(flagPole);
@@ -152,7 +227,7 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
   flagMesh.position.set(1.32, 6.7, -10.5);
   scene.add(flagMesh);
 
-  // Tall iconic Old Dhaka Mosque Minaret silhouette peeking into the starry night sky behind Chawkbazar!
+  // Chawkbazar Mosque Minaret Silhouette
   const minaret = new THREE.Group();
   const mCol = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.45, 28, 12), new THREE.MeshStandardMaterial({ color: '#1f2937', roughness: 0.7 }));
   mCol.position.y = 14;
@@ -169,13 +244,13 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
   minaret.position.set(-14, 0, -108);
   scene.add(minaret);
 
-  // Festive colorful Dhaka overhead fairy-light garlands ("মরিচ বাতি") strung diagonally!
+  // Festive overhead fairy-light garlands ("মরিচ বাতি")
   const garlandCols = ['#fde047', '#34d399', '#fb7185', '#38bdf8'];
   for (let z = 0; z >= -96; z -= 16) {
     for (let i = 0; i <= 8; i++) {
       const u = i / 8;
       const gx = -8.0 + u * 16.0;
-      const gy = 6.2 - Math.sin(u * Math.PI) * 1.1;
+      const gy = 6.3 - Math.sin(u * Math.PI) * 1.05;
       const gb = new THREE.Mesh(
         new THREE.SphereGeometry(0.11, 5, 5),
         new THREE.MeshBasicMaterial({ color: garlandCols[i % garlandCols.length] })
@@ -185,32 +260,121 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     }
   }
 
-  // Player Phone Flashlight (toggleable with 'F' — cuts dramatically through rain & blackout!)
-  const flashlight = new THREE.SpotLight('#fff5e0', 0, 32, Math.PI / 5.5, 0.55, 1.3);
+  // Player Phone Flashlight
+  const flashlight = new THREE.SpotLight('#fff5e0', 0, 34, Math.PI / 5.4, 0.52, 1.25);
   flashlight.position.set(0, 0, 0);
   camera.add(flashlight);
   camera.add(flashlight.target);
-  flashlight.target.position.set(0, -0.35, -8);
+  flashlight.target.position.set(0, -0.32, -8);
   scene.add(camera);
   let flashlightOn = false;
 
-  // Classic Dhaka plastic tea-stall stools ("প্লাস্টিকের মোড়া") outside Ali Chacha's stall!
+  // Classic Dhaka plastic tea-stall stools + Seated Tea Customer + Spinning Ceiling Fan!
   const stoolColors = ['#dc2626', '#2563eb', '#16a34a'];
-  [-7.2, -6.5, -7.1].forEach((sx, i) => {
+  [-8.6, -8.2, -8.7].forEach((sx, i) => {
     const stool = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.22, 0.28, 0.48, 10),
-      new THREE.MeshStandardMaterial({ color: stoolColors[i], roughness: 0.5 })
+      new THREE.CylinderGeometry(0.22, 0.28, 0.46, 10),
+      new THREE.MeshStandardMaterial({ color: stoolColors[i], roughness: 0.48 })
     );
-    stool.position.set(sx, 0.48, 2.2 + i * 1.3);
+    stool.position.set(sx, 0.47, 1.8 + i * 1.25);
     scene.add(stool);
   });
 
-  // Overhead Tangled Dhaka Electrical Wires + Streetlamp Poles
+  // Seated local customer sipping hot cha on the middle plastic stool
+  const teaPatron = new THREE.Group();
+  teaPatron.position.set(-8.2, 0.72, 3.05);
+  const pBody = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.62, 8), new THREE.MeshStandardMaterial({ color: '#334155' }));
+  pBody.position.y = 0.34;
+  teaPatron.add(pBody);
+  const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshStandardMaterial({ color: '#865336' }));
+  pHead.position.y = 0.78;
+  teaPatron.add(pHead);
+  const teaCup = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.1, 8), new THREE.MeshBasicMaterial({ color: '#fef3c7' }));
+  teaCup.position.set(0.22, 0.48, 0.16);
+  teaPatron.add(teaCup);
+  scene.add(teaPatron);
+
+  // Spinning ceiling fan inside Ali Chacha's tea stall
+  const teaFan = new THREE.Group();
+  teaFan.position.set(-10.8, 2.85, 3.0);
+  teaFan.add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 8), darkMetal));
+  for (let b = 0; b < 3; b++) {
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.02, 0.12), darkMetal);
+    blade.rotation.y = (b * Math.PI * 2) / 3;
+    blade.position.set(Math.cos(blade.rotation.y) * 0.48, 0, -Math.sin(blade.rotation.y) * 0.48);
+    teaFan.add(blade);
+  }
+  scene.add(teaFan);
+
+  // OLD DHAKA CARROM BOARD ADDA CORNER (x = 9.3, z = -29.5)
+  const carromGroup = new THREE.Group();
+  carromGroup.position.set(9.35, 0.24, -29.5);
+  const cStand = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.72, 0.95), woodMat);
+  cStand.position.y = 0.36;
+  carromGroup.add(cStand);
+  const cBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(1.12, 0.06, 1.12),
+    [woodMat, woodMat, new THREE.MeshBasicMaterial({ map: createCarromBoardTexture() }), woodMat, woodMat, woodMat]
+  );
+  cBoard.position.y = 0.75;
+  carromGroup.add(cBoard);
+  scene.add(carromGroup);
+  interactables.push({
+    id: 'carrom',
+    label: 'ক্যারাম বোর্ডের আড্ডায় গলির খবর শোনো',
+    obj: carromGroup,
+    pos: new THREE.Vector3(8.4, 1.1, -29.5),
+    radius: 5.2,
+  });
+
+  // 2 ANIMATED OLD DHAKA STREET DOGS ("পথকুকুর" sheltering from rain under shop awnings!)
+  function addStreetDog(x, z, rotY, furColor = '#92400e', interactId = null) {
+    const dg = new THREE.Group();
+    const fur = new THREE.MeshStandardMaterial({ color: furColor, roughness: 0.8 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.3, 0.68), fur);
+    body.position.set(0, 0.36, 0);
+    dg.add(body);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.28), fur);
+    head.position.set(0, 0.5, 0.38);
+    dg.add(head);
+    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.18), new THREE.MeshStandardMaterial({ color: '#1f2937' }));
+    snout.position.set(0, 0.45, 0.54);
+    dg.add(snout);
+    [-0.1, 0.1].forEach((lx) => {
+      [-0.24, 0.24].forEach((lz) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.032, 0.26, 6), fur);
+        leg.position.set(lx, 0.13, lz);
+        dg.add(leg);
+      });
+    });
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.018, 0.28, 6), fur);
+    tail.position.set(0, 0.48, -0.36);
+    tail.rotation.x = -0.7;
+    dg.add(tail);
+
+    dg.position.set(x, 0.24, z);
+    dg.rotation.y = rotY;
+    scene.add(dg);
+    dogs.push({ group: dg, tail, phase: Math.random() * 6 });
+    if (interactId) {
+      interactables.push({
+        id: interactId,
+        label: 'পুরান ঢাকার পথকুকুর (কাছে ডাকো)',
+        obj: dg,
+        pos: new THREE.Vector3(x, 0.8, z),
+        radius: 4.6,
+      });
+    }
+  }
+  addStreetDog(-9.4, -5.5, 0.4, '#a16207', 'street_dog');
+  addStreetDog(9.5, -47.0, -2.5, '#57534e', null);
+
+  // Overhead Tangled Dhaka Electrical Wires
   const wireMat = new THREE.LineBasicMaterial({ color: '#0d1117' });
   for (let z = 8; z >= -102; z -= 11) {
     for (let s = 0; s < 2; s++) {
       const pts = [];
-      const h = 6.2 + s * 0.55;
+      const h = 6.3 + s * 0.55;
       for (let t = 0; t <= 10; t++) {
         const u = t / 10;
         const x = -8.4 + u * 16.8;
@@ -221,7 +385,7 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     }
   }
 
-  // Helper: Varied-Height Dhaka Apartment Blocks with glowing windows
+  // Multi-Story Dhaka Apartment Blocks with balconies & lit windows
   function addApartmentBlock(x, z, w, h, d, mat) {
     const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     b.position.set(x, h / 2, z);
@@ -242,8 +406,7 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     }
   }
 
-  // Left & Right Multi-Story Dhaka City Buildings
-  const blocks = [
+  [
     [-15.2, 6, 6.2, 13.5, 22, brickWarm],
     [-15.2, -18, 6.2, 16.2, 24, brickCream],
     [-15.2, -43, 6.2, 15.0, 24, brickRose],
@@ -254,32 +417,36 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     [15.2, -43, 6.2, 17.2, 24, brickTeal],
     [15.2, -68, 6.2, 14.2, 24, brickWarm],
     [15.2, -94, 6.2, 15.5, 24, brickCream],
-  ];
-  blocks.forEach((args) => addApartmentBlock(...args));
+  ].forEach((args) => addApartmentBlock(...args));
 
-  // Helper: REAL DHAKA SHOPFRONT WITH VISIBLE 3D PRODUCTS, STRIPED AWNING & BENGALI SIGNBOARD!
+  // REAL DHAKA SHOPFRONTS WITH STRIPED AWNINGS, GLASS DISPLAYS, 3D PRODUCTS & WET SIDEWALK LIGHT-POOLS!
   function addRealShopfront({ side, z, title, subtitle, bg, border, titleColor, awningColor, productType, id, label }) {
     const g = new THREE.Group();
     const xFace = side === 'left' ? -11.9 : 11.9;
     g.position.set(xFace, 0, z);
     g.rotation.y = side === 'left' ? Math.PI / 2 : -Math.PI / 2;
 
-    // Bright interior display recess (back wall)
-    const interiorColor = productType === 'electronics' ? '#172d48' : productType === 'fashion' ? '#4a1b34' : productType === 'sweets' ? '#4a2b10' : productType === 'pharmacy' ? '#0e353b' : '#2a2118';
+    const interiorColor =
+      productType === 'electronics'
+        ? '#172d48'
+        : productType === 'fashion'
+        ? '#4a1b34'
+        : productType === 'sweets'
+        ? '#4a2b10'
+        : productType === 'pharmacy'
+        ? '#0e353b'
+        : '#2a2118';
     const back = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.2, 0.2), new THREE.MeshBasicMaterial({ color: interiorColor }));
     back.position.set(0, 1.7, 0.1);
     g.add(back);
 
-    // Side counter table
     const counter = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.95, 0.9), new THREE.MeshStandardMaterial({ color: '#3b2c23', roughness: 0.7 }));
     counter.position.set(0, 0.65, 1.15);
     g.add(counter);
 
-    // VISIBLE 3D PRODUCTS INSIDE EACH SHOP!
     if (productType === 'electronics') {
-      // Glowing TV screens & stacked product boxes inside "নূর ইলেকট্রনিক্স"
       [-2.1, -0.7, 0.7, 2.1].forEach((px, idx) => {
-        const tv = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.68, 0.08), new THREE.MeshBasicMaterial({ color: idx % 2 === 0 ? '#38bdf8' : '#a78bfa' }));
+        const tv = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.7, 0.08), new THREE.MeshBasicMaterial({ color: idx % 2 === 0 ? '#38bdf8' : '#a78bfa' }));
         tv.position.set(px, 2.0, 0.28);
         g.add(tv);
         const box = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.55, 0.5), new THREE.MeshStandardMaterial({ color: idx % 2 === 0 ? '#0284c7' : '#e2e8f0' }));
@@ -287,23 +454,24 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
         g.add(box);
       });
     } else if (productType === 'fashion') {
-      // Colorful hanging Punjabi/Saree/Shirt racks inside "নিউ ফ্যাশন হাউস"
       const cols = ['#f43f5e', '#facc15', '#38bdf8', '#a855f7', '#22c55e', '#fb923c'];
       cols.forEach((col, i) => {
-        const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.15, 0.15), new THREE.MeshBasicMaterial({ color: col }));
+        const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.2, 0.16), new THREE.MeshBasicMaterial({ color: col }));
         shirt.position.set(-2.5 + i * 1.0, 1.9, 0.45);
         g.add(shirt);
       });
     } else if (productType === 'sweets') {
-      // Glowing trays of mishti/rosogolla/laddu inside "মামা সুইটস"
       const cols = ['#fef08a', '#fb923c', '#f472b6', '#fde68a', '#fed7aa'];
       cols.forEach((col, i) => {
         const tray = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.26, 0.65), new THREE.MeshBasicMaterial({ color: col }));
         tray.position.set(-2.2 + i * 1.1, 1.25, 1.15);
         g.add(tray);
       });
+      // Glass bakery showcase cover
+      const glassCase = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.58, 0.84), clearGlassMat);
+      glassCase.position.set(0, 1.42, 1.15);
+      g.add(glassCase);
     } else if (productType === 'pharmacy') {
-      // Illuminated teal cross + medicine shelf boxes inside "মায়া ফার্মেসি"
       for (let row = 0; row < 3; row++) {
         for (let col = -2.4; col <= 2.4; col += 0.8) {
           const med = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, 0.25), new THREE.MeshBasicMaterial({ color: row % 2 === 0 ? '#99f6e4' : '#f8fafc' }));
@@ -318,7 +486,6 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
       crossH.position.set(3.2, 2.5, 1.4);
       g.add(crossH);
     } else {
-      // Tea / Photo / Hardware / General store colorful shelves
       const cols = ['#fde047', '#cbd5e1', '#fb923c', '#34d399', '#60a5fa'];
       cols.forEach((col, i) => {
         const item = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.65, 0.35), new THREE.MeshBasicMaterial({ color: col }));
@@ -327,13 +494,15 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
       });
     }
 
-    // Slanted colorful awning canopy
-    const awning = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.14, 2.1), new THREE.MeshStandardMaterial({ color: awningColor, roughness: 0.6 }));
-    awning.position.set(0, 3.15, 1.3);
+    // Striped Dhaka Awning Canopy!
+    const awning = new THREE.Mesh(
+      new THREE.BoxGeometry(7.6, 0.14, 2.2),
+      new THREE.MeshStandardMaterial({ map: createStripedAwningTexture(awningColor, '#f8fafc'), roughness: 0.62 })
+    );
+    awning.position.set(0, 3.15, 1.35);
     awning.rotation.x = 0.2;
     g.add(awning);
 
-    // Bright hanging Bengali Signboard above shop!
     const sign = new THREE.Mesh(
       new THREE.BoxGeometry(7.6, 1.45, 0.16),
       new THREE.MeshBasicMaterial({
@@ -343,7 +512,6 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     sign.position.set(0, 4.15, 1.38);
     g.add(sign);
 
-    // Under-awning glowing bulbs
     [-2.4, 0, 2.4].forEach((bx) => {
       const b = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), productType === 'pharmacy' ? bulbTealMat : bulbWarmMat);
       b.position.set(bx, 2.95, 2.1);
@@ -351,13 +519,14 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     });
 
     scene.add(g);
+    addGroundLightPool(side === 'left' ? -9.5 : 9.5, z, 5.4, productType === 'pharmacy', 0.255);
+
     if (id && label) {
       const wx = side === 'left' ? -8.5 : 8.5;
       interactables.push({ id, label, obj: g, pos: new THREE.Vector3(wx, 1.4, z), radius: 7.2 });
     }
   }
 
-  // Helper: Green/Red Umbrella Sidewalk Food Cart with visible bowls/trays!
   function addSidewalkVendor({ id, label, side, z, umbrellaColor, title, subtitle, bg, border, titleColor }) {
     const g = new THREE.Group();
     const x = side === 'left' ? -9.3 : 9.3;
@@ -367,20 +536,17 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     const table = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.9, 1.2), woodMat);
     table.position.y = 0.45;
     g.add(table);
-    // Visible colorful food bowls/platters
     ['#facc15', '#fb7185', '#4ade80', '#fed7aa'].forEach((col, i) => {
       const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.16, 8), new THREE.MeshBasicMaterial({ color: col }));
       bowl.position.set(-0.95 + i * 0.63, 0.98, 0);
       g.add(bowl);
     });
-    // Umbrella pole & bright canopy
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.6, 6), darkMetal);
     pole.position.y = 1.3;
     g.add(pole);
-    const umbrella = new THREE.Mesh(new THREE.ConeGeometry(1.65, 0.65, 8), new THREE.MeshBasicMaterial({ color: umbrellaColor }));
+    const umbrella = new THREE.Mesh(new THREE.ConeGeometry(1.65, 0.65, 10), new THREE.MeshBasicMaterial({ color: umbrellaColor }));
     umbrella.position.y = 2.65;
     g.add(umbrella);
-    // Hanging Bengali banner
     const sign = new THREE.Mesh(
       new THREE.BoxGeometry(3.2, 0.85, 0.08),
       new THREE.MeshBasicMaterial({
@@ -391,12 +557,12 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     g.add(sign);
 
     scene.add(g);
+    addGroundLightPool(x, z, 3.8, false, 0.255);
     if (id && label) {
       interactables.push({ id, label, obj: g, pos: new THREE.Vector3(side === 'left' ? -7.8 : 7.8, 1.2, z), radius: 6.5 });
     }
   }
 
-  // PLACE ALL REAL DHAKA SHOPS & SIDEWALK FOOD COURTS ALONG THE AVENUE!
   addRealShopfront({ side: 'left', z: 3, title: 'আলী ভাইয়ের চা স্টল', subtitle: 'গরম দুধ চা ও বাখরখানি', bg: '#2b190c', border: '#f59e0b', titleColor: '#fde047', awningColor: '#92400e', productType: 'tea' });
   addRealShopfront({ side: 'right', z: 2, title: 'নূর ইলেকট্রনিক্স', subtitle: 'টিভি, ফ্যান, লাইট ও সিসিটিভি ক্যামেরা', bg: '#0c2340', border: '#38bdf8', titleColor: '#e0f2fe', awningColor: '#1d4ed8', productType: 'electronics', id: 'noor_elec', label: 'নূর ইলেকট্রনিক্সের ক্যামেরা লগ দেখো' });
 
@@ -407,7 +573,6 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
   addRealShopfront({ side: 'right', z: -36, title: 'মামা সুইটস ও বেকারি', subtitle: 'রসগোল্লা, দই ও খাঁটি ঘিয়ের মিষ্টি', bg: '#451a03', border: '#f59e0b', titleColor: '#fef08a', awningColor: '#b91c1c', productType: 'sweets', id: 'mama_sweets', label: 'মামা সুইটসের রাতের খাতা দেখো' });
   addSidewalkVendor({ id: 'jilapi', label: 'হাজী চাচার জিলাপির ঠোঙা দেখো', side: 'left', z: -33, umbrellaColor: '#d97706', title: 'হাজী গরম জিলাপি ও সিঙ্গারা', subtitle: 'খাঁটি ঘিয়ে ভাজা', bg: '#2d1c06', border: '#facc15', titleColor: '#fef08a' });
 
-  // 3-Story Old House Balcony for Neela (left side, z = -43)
   const balcony = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.28, 7.2), brickCream);
   balcony.position.set(-10.5, 4.2, -43);
   scene.add(balcony);
@@ -421,7 +586,7 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
   addRealShopfront({ side: 'left', z: -74, title: 'সাবধান! উচ্চ ভোল্টেজ', subtitle: 'মেইন সুইচ ও সিসিটিভি কন্ট্রোল রুম', bg: '#3b2004', border: '#eab308', titleColor: '#fef08a', awningColor: '#713f12', productType: 'general', id: 'control_room', label: 'ব্রেকার সুইচ ও সিসিটিভি ডিভিআর' });
   addRealShopfront({ side: 'right', z: -74, title: 'বিসমিল্লাহ হার্ডওয়্যার', subtitle: 'ইলেকট্রিক তার, তালা ও চাবি', bg: '#2c1914', border: '#fb923c', titleColor: '#ffedd5', awningColor: '#9a3412', productType: 'general' });
 
-  // Satirical Viral Bangladeshi Overhead Billboards (inspired by reference screenshot!)
+  // Satirical Bangladeshi Billboards
   function addBillboard({ x, y, z, rotY, headline, subline, fineprint, bg, accent }) {
     const g = new THREE.Group();
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, y - 1.2, 8), darkMetal);
@@ -452,7 +617,7 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     bg: '#3f1232', accent: '#fde047',
   });
 
-  // Red Graffiti "১০:৪৪" & Dead-End Warehouse at z = -88
+  // Red Graffiti "১০:৪৪" & Chemical Warehouse
   const graffiti = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.5), new THREE.MeshBasicMaterial({ map: createGraffitiTexture('১০:৪৪'), transparent: true }));
   graffiti.position.set(11.75, 2.5, -14);
   graffiti.rotation.y = -Math.PI / 2;
@@ -468,7 +633,7 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
   wSign.position.set(-4.2, 4.8, -89.6);
   scene.add(wSign);
 
-  // ZONE 7: CHAWKBAZAR NEWSSTAND (Press Expose Ending Trigger!)
+  // ZONE 7: CHAWKBAZAR NEWSSTAND
   const newsStall = new THREE.Group();
   const nBox = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.2, 1.3), woodMat);
   nBox.position.y = 0.6;
@@ -485,10 +650,10 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
   scene.add(nSign);
   interactables.push({ id: 'newspaper', label: 'চকবাজার পত্রিকা স্টলে খবর দেখো / ছাপাও', obj: newsStall, pos: new THREE.Vector3(-7.6, 1.2, -100), radius: 7.0 });
 
-  // ZONE 8: BURIGANGA RIVER GHAT (Boat Escape Ending Trigger!)
+  // ZONE 8: BURIGANGA RIVER GHAT
   const river = new THREE.Mesh(
     new THREE.PlaneGeometry(56, 36),
-    new THREE.MeshStandardMaterial({ color: '#0c3556', roughness: 0.16, metalness: 0.72, emissive: '#071d30', emissiveIntensity: 0.55 })
+    new THREE.MeshStandardMaterial({ color: '#0c3556', roughness: 0.14, metalness: 0.76, emissive: '#071d30', emissiveIntensity: 0.55 })
   );
   river.rotation.x = -Math.PI / 2;
   river.position.set(0, -0.15, -130);
@@ -505,14 +670,20 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
   hull.rotation.z = Math.PI / 2;
   hull.scale.set(0.45, 1, 1);
   boat.add(hull);
+  // Wooden boat canopy ("ছই")
+  const boatHood = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 2.4, 10, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.85 }));
+  boatHood.rotation.y = Math.PI / 2;
+  boatHood.rotation.z = Math.PI / 2;
+  boatHood.position.set(0, 0.38, -0.2);
+  boat.add(boatHood);
   const boatLantern = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), bulbWarmMat);
-  boatLantern.position.set(0, 1.0, 0);
+  boatLantern.position.set(0, 1.05, 1.4);
   boat.add(boatLantern);
   boat.position.set(0, 0.08, -119);
   scene.add(boat);
   interactables.push({ id: 'majhi', label: 'রহমত মাঝির নৌকা ও সাক্ষ্য', obj: boat, pos: new THREE.Vector3(0, 1.0, -116), radius: 8.5 });
 
-  // Only 3 REAL PointLights for butter-smooth 60 FPS on Intel UHD & Android phones!
+  // 3 Real PointLights for silky FPS
   const streetLights = [];
   [
     [-4.8, 3.2, 3.0, '#ffe0a3', 32, 22],
@@ -525,72 +696,25 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     streetLights.push({ light: l, baseIntensity: inten, idx });
   });
 
-  // === LIVING MOVING DHAKA TRAFFIC (Painted Rickshaw, Black SUV, Pink Bus, Motorbike!) ===
-  function addVehicle(type, laneX, startZ, speed, dir) {
-    const g = new THREE.Group();
-    if (type === 'rickshaw') {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.85, 1.8), new THREE.MeshBasicMaterial({ map: createRickshawArtTexture() }));
-      body.position.y = 0.85;
-      g.add(body);
-      const hood = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.82, 1.05), new THREE.MeshStandardMaterial({ color: '#b91c1c' }));
-      hood.position.set(0, 1.5, -0.3);
-      g.add(hood);
-      const hl = new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 6), bulbWarmMat);
-      hl.position.set(0, 0.72, 1.0);
-      g.add(hl);
-    } else if (type === 'suv') {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.9, 4.2), new THREE.MeshStandardMaterial({ color: '#14171d', roughness: 0.3, metalness: 0.6 }));
-      body.position.y = 0.75;
-      g.add(body);
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.72, 2.5), new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.25 }));
-      cab.position.set(0, 1.45, -0.2);
-      g.add(cab);
-      [-0.65, 0.65].forEach((tx) => {
-        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.08), bulbWarmMat);
-        hl.position.set(tx, 0.78, 2.12);
-        g.add(hl);
-        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.08), new THREE.MeshBasicMaterial({ color: '#ef4444' }));
-        tl.position.set(tx, 0.78, -2.12);
-        g.add(tl);
-      });
-    } else if (type === 'bus') {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(2.35, 2.5, 6.8), new THREE.MeshStandardMaterial({ color: '#be185d', roughness: 0.5 }));
-      body.position.y = 1.55;
-      g.add(body);
-      const win = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.65, 5.8), new THREE.MeshBasicMaterial({ color: '#fde68a' }));
-      win.position.set(0, 2.1, 0);
-      g.add(win);
-    } else if (type === 'cng') {
-      // Iconic Green-and-Yellow Bangladeshi CNG Auto-Rickshaw!
-      const body = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.88, 2.25), new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.48 }));
-      body.position.y = 0.72;
-      g.add(body);
-      const top = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.72, 1.75), new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.55 }));
-      top.position.set(0, 1.48, -0.08);
-      g.add(top);
-      const hl = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), bulbWarmMat);
-      hl.position.set(0, 0.76, 1.16);
-      g.add(hl);
-    } else {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.7, 1.7), new THREE.MeshStandardMaterial({ color: '#dc2626' }));
-      body.position.y = 0.65;
-      g.add(body);
-      const hl = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), bulbWarmMat);
-      hl.position.set(0, 0.85, 0.88);
-      g.add(hl);
-    }
-    g.position.set(laneX, 0, startZ);
-    g.rotation.y = dir > 0 ? 0 : Math.PI;
-    scene.add(g);
-    vehicles.push({ group: g, speed, dir, x: laneX, z: startZ });
-  }
-  addVehicle('rickshaw', -3.6, -2, 3.6, -1);
-  addVehicle('suv', 3.8, -28, 7.8, -1);
-  addVehicle('bus', 4.1, -68, 5.4, 1);
-  addVehicle('cng', -3.1, -38, 6.2, -1);
-  addVehicle('bike', -3.4, -76, 8.8, 1);
+  // === HIGH-DETAIL 3D DHAKA VEHICLES & ZERO-COLLISION 4-LANE TRAFFIC + RIDEABLE RICKSHAW ===
+  const traffic = createDhakaTrafficSystem(scene, {
+    onHorn: (vType) => {
+      if (vType === 'rickshaw') soundEngine.playRickshawBell(true);
+      else if (vType === 'bus') soundEngine.playBusHorn();
+      else soundEngine.playDhakaHorn();
+    },
+  });
 
-  // Walking Sidewalk Pedestrians (6 everyday Dhaka people!)
+  const rickshawInteractItem = {
+    id: 'rickshaw_ride',
+    label: 'কাদের মিয়ার রিকশায় ওঠো (R)',
+    obj: traffic.rideRickshawGroup,
+    pos: traffic.getRideInteractPos(),
+    radius: 5.5,
+  };
+  interactables.push(rickshawInteractItem);
+
+  // Walking Sidewalk Pedestrians (kept safely on the outer brick sidewalks x = ±10.4!)
   const pedColors = ['#f8fafc', '#0284c7', '#be123c', '#15803d', '#eab308', '#9333ea'];
   pedColors.forEach((col, i) => {
     const p = new THREE.Group();
@@ -606,7 +730,7 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     pedestrians.push({ group: p, dir: i % 2 === 0 ? -1 : 1, speed: 1.2 + (i % 3) * 0.35 });
   });
 
-  // === STORY CHARACTERS (4 real open-source .glb models + zero-gap tailored lower garments!) ===
+  // === STORY CHARACTERS ===
   function addAnimatedCharacter({ id, label, x, y, z, glowColor = '#f5ae48', patrol = null, speed = 1.0 }) {
     const rig = createAnimatedCharacter3D(id);
     rig.root.position.set(x, y, z);
@@ -623,17 +747,33 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     ring.position.y = 0.04;
     rig.root.add(ring);
 
-    interactables.push({ id, label, obj: rig.root, rig, ring, pos: new THREE.Vector3(x, y + 1.2, z), radius: 7.0 });
+    interactables.push({ id, label, obj: rig.root, rig, ring, pos: new THREE.Vector3(x, y + 1.2, z), radius: 6.8 });
     return rig;
   }
 
   addAnimatedCharacter({ id: 'ali', label: 'আলী চাচার সাথে কথা বলো', x: -8.3, y: 0.24, z: 3.5, glowColor: '#f5ae48' });
-  interactables.push({ id: 'radio', label: 'আলী চাচার রেডিও ও ফার্মেসি কোড', obj: new THREE.Object3D(), pos: new THREE.Vector3(-8.4, 1.3, 6.4), radius: 5.5 });
+  interactables.push({ id: 'radio', label: 'আলী চাচার রেডিও ও ফার্মেসি কোড', obj: new THREE.Object3D(), pos: new THREE.Vector3(-8.4, 1.3, 6.4), radius: 5.2 });
 
-  addAnimatedCharacter({
-    id: 'jabbar', label: 'জব্বার ভাইকে থামাও', x: -6.8, y: 0.24, z: -14,
-    glowColor: '#fb923c', patrol: [{ x: -6.8, z: -11 }, { x: -6.8, z: -20 }], speed: 0.9,
+  // Jabbar positioned on sidewalk edge (x = -8.1) with Stealth Patrol Torch Cone!
+  const jabbarRig = addAnimatedCharacter({
+    id: 'jabbar', label: 'জব্বার ভাইকে থামাও', x: -8.1, y: 0.24, z: -14,
+    glowColor: '#fb923c', patrol: [{ x: -8.1, z: -10.5 }, { x: -8.1, z: -21.5 }], speed: 0.92,
   });
+
+  // Volumetric-look Stealth Patrol Torch Cone attached to Jabbar!
+  const stealthConeMat = new THREE.MeshBasicMaterial({
+    color: '#fb923c',
+    transparent: true,
+    opacity: 0.16,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const jabbarCone = new THREE.Mesh(new THREE.ConeGeometry(1.65, 5.2, 14, 1, true), stealthConeMat);
+  jabbarCone.rotation.x = -Math.PI / 2;
+  jabbarCone.position.set(0, 1.15, 2.7);
+  jabbarRig.root.add(jabbarCone);
+
   interactables.push({ id: 'diary', label: 'সিঁড়ির নিচে পোড়া ডায়েরি দেখো', obj: new THREE.Object3D(), pos: new THREE.Vector3(-8.2, 1.0, -37), radius: 5.5 });
 
   addAnimatedCharacter({
@@ -647,19 +787,19 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     glowColor: '#ef4444', patrol: [{ x: -5.2, z: -87.5 }, { x: -1.8, z: -87.5 }], speed: 0.72,
   });
 
-  // Glowing golden road markers guiding forward along the avenue
-  const arrowMat = new THREE.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false });
+  // Flat Painted Road Guidance Arrows on Left Carriageway
+  const arrowMat = new THREE.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: 0.68, side: THREE.DoubleSide, depthWrite: false });
   [-4, -20, -38, -56, -74, -92, -108].forEach((az) => {
     const chv = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.66, 3), arrowMat);
     chv.rotation.x = -Math.PI / 2;
     chv.rotation.z = Math.PI;
     chv.scale.z = 0.04;
-    chv.position.set(-4.0, 0.03, az);
+    chv.position.set(-3.5, 0.028, az);
     scene.add(chv);
   });
 
-  // Optimized Sleek Rain Streaks (280 streaks — silky 60 FPS!)
-  const rainCount = 280;
+  // Dynamic Rain Streaks (320 streaks, speed & opacity intensify as 10:44 approaches!)
+  const rainCount = 320;
   const rainGeo = new THREE.BufferGeometry();
   const rainPos = new Float32Array(rainCount * 6);
   for (let i = 0; i < rainCount; i++) {
@@ -670,18 +810,19 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     rainPos[i * 6 + 1] = y;
     rainPos[i * 6 + 2] = z;
     rainPos[i * 6 + 3] = x + 0.05;
-    rainPos[i * 6 + 4] = y + 0.48;
+    rainPos[i * 6 + 4] = y + 0.52;
     rainPos[i * 6 + 5] = z;
   }
   rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
-  scene.add(new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: '#b7d5fb', transparent: true, opacity: 0.28 })));
+  const rainMat = new THREE.LineBasicMaterial({ color: '#b7d5fb', transparent: true, opacity: 0.28 });
+  scene.add(new THREE.LineSegments(rainGeo, rainMat));
 
   // Soft Radial Tea Kettle Steam
   const sc = document.createElement('canvas');
   sc.width = sc.height = 64;
   const sctx = sc.getContext('2d');
   const sg = sctx.createRadialGradient(32, 32, 2, 32, 32, 30);
-  sg.addColorStop(0, 'rgba(241,245,249,0.5)');
+  sg.addColorStop(0, 'rgba(241,245,249,0.52)');
   sg.addColorStop(1, 'rgba(241,245,249,0)');
   sctx.fillStyle = sg;
   sctx.fillRect(0, 0, 64, 64);
@@ -695,9 +836,10 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
   steamGeo.setAttribute('position', new THREE.BufferAttribute(steamPos, 3));
   scene.add(new THREE.Points(steamGeo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(sc), size: 0.45, transparent: true, opacity: 0.42, depthWrite: false })));
 
-  // Controls
+  // Controls & Runtime State
   const keys = {};
   const mobileMove = { forward: false, backward: false, left: false, right: false };
+  const joyVec = { x: 0, y: 0 };
   let yaw = 0.72;
   let pitch = -0.02;
   let dragging = false;
@@ -712,9 +854,21 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
   let currentFps = 60;
   let stepTimer = 0;
 
+  let loopMinutes = 0;
+  let loopNum = 1;
+  let jabbarAlly = false;
+  let lightningTimer = 18;
+  let lightningFlash = 0;
+  let stealthCooldown = 0;
+
   window.addEventListener('keydown', (e) => { keys[e.code] = true; });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-  canvas.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.target !== canvas) return;
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
   window.addEventListener('pointerup', () => { dragging = false; });
   window.addEventListener('pointermove', (e) => {
     if (!dragging || activeUI) return;
@@ -732,6 +886,8 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
   const forward = new THREE.Vector3();
   const right = new THREE.Vector3();
+  const jabbarForward = new THREE.Vector3();
+  const toPlayer = new THREE.Vector3();
   const clock = new THREE.Clock();
 
   function animate() {
@@ -748,30 +904,61 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
       fpsTimer = 0;
     }
 
+    const riding = traffic.isRiding();
+    let rideInput = 0;
+
     if (!activeUI) {
-      const speed = 7.4;
-      forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
-      right.set(Math.cos(yaw), 0, -Math.sin(yaw));
-      const moving = keys['KeyW'] || keys['ArrowUp'] || keys['KeyS'] || keys['ArrowDown'] || keys['KeyA'] || keys['ArrowLeft'] || keys['KeyD'] || keys['ArrowRight'] || mobileMove.forward || mobileMove.backward || mobileMove.left || mobileMove.right;
-      if (keys['KeyW'] || keys['ArrowUp'] || mobileMove.forward) camera.position.addScaledVector(forward, speed * dt);
-      if (keys['KeyS'] || keys['ArrowDown'] || mobileMove.backward) camera.position.addScaledVector(forward, -speed * dt);
-      if (keys['KeyA'] || keys['ArrowLeft'] || mobileMove.left) camera.position.addScaledVector(right, -speed * dt);
-      if (keys['KeyD'] || keys['ArrowRight'] || mobileMove.right) camera.position.addScaledVector(right, speed * dt);
-      if (moving) {
-        stepTimer -= dt;
-        if (stepTimer <= 0) {
-          soundEngine.playFootstep();
-          stepTimer = 0.42;
+      if (riding) {
+        if (keys['KeyW'] || keys['ArrowUp'] || mobileMove.forward || joyVec.y < -0.25) rideInput = 1;
+        else if (keys['KeyS'] || keys['ArrowDown'] || mobileMove.backward || joyVec.y > 0.25) rideInput = -1;
+      } else {
+        const speed = 7.5;
+        forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+        right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+
+        let mvF = 0;
+        let mvR = 0;
+        if (keys['KeyW'] || keys['ArrowUp'] || mobileMove.forward) mvF += 1;
+        if (keys['KeyS'] || keys['ArrowDown'] || mobileMove.backward) mvF -= 1;
+        if (keys['KeyD'] || keys['ArrowRight'] || mobileMove.right) mvR += 1;
+        if (keys['KeyA'] || keys['ArrowLeft'] || mobileMove.left) mvR -= 1;
+        mvF += -joyVec.y;
+        mvR += joyVec.x;
+
+        const mag = Math.hypot(mvF, mvR);
+        if (mag > 0.08) {
+          const scale = Math.min(1, mag) * speed * dt;
+          camera.position.addScaledVector(forward, (mvF / mag) * scale);
+          camera.position.addScaledVector(right, (mvR / mag) * scale);
+          stepTimer -= dt;
+          if (stepTimer <= 0) {
+            soundEngine.playFootstep();
+            stepTimer = 0.42;
+          }
         }
       }
     }
 
-    camera.position.x = Math.max(-8.2, Math.min(8.2, camera.position.x));
-    camera.position.z = Math.max(-114, Math.min(13, camera.position.z));
-    camera.position.y = 1.72 + Math.sin(t * 2.1) * 0.012;
+    // Update 4-Lane Zero-Collision Traffic & Rideable Rickshaw
+    const isUrgentNight = loopMinutes >= 34;
+    traffic.update(dt, t, camera.position, { isUrgentNight, rideInput });
+    rickshawInteractItem.pos.copy(traffic.getRideInteractPos());
+    rickshawInteractItem.label = riding ? 'রিকশা থেকে নামো (R / E)' : 'কাদের মিয়ার রিকশায় ওঠো (R)';
 
-    // Gentle camera auto-frame while speaking
+    if (!riding) {
+      camera.position.x = Math.max(-9.2, Math.min(9.2, camera.position.x));
+      camera.position.z = Math.max(-114, Math.min(13, camera.position.z));
+      camera.position.y = 1.72 + Math.sin(t * 2.1) * 0.012;
+    }
+
+    // Cinematic Dialogue Camera Auto-Frame & Smooth FOV Zoom!
     const speakingRig = Object.values(characterRigs).find((r) => r.speaking);
+    const targetFov = speakingRig ? 51 : riding ? 66 : 62;
+    if (Math.abs(camera.fov - targetFov) > 0.06) {
+      camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 5.0);
+      camera.updateProjectionMatrix();
+    }
+
     if (speakingRig) {
       const lp = speakingRig.root.position;
       const dx = lp.x - camera.position.x;
@@ -780,12 +967,12 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
       while (dYaw > Math.PI) dYaw -= Math.PI * 2;
       while (dYaw < -Math.PI) dYaw += Math.PI * 2;
       yaw += dYaw * Math.min(1, dt * 3.5);
-      pitch += (Math.atan2(lp.y + 1.0 - camera.position.y, Math.hypot(dx, dz)) - 0.14 - pitch) * Math.min(1, dt * 3.5);
+      pitch += (Math.atan2(lp.y + 1.05 - camera.position.y, Math.hypot(dx, dz)) - 0.12 - pitch) * Math.min(1, dt * 3.5);
     }
     euler.set(pitch, yaw, 0, 'YXZ');
     camera.quaternion.setFromEuler(euler);
 
-    // Animate waving Bangladesh Flag!
+    // Waving Bangladesh Flag
     const fPos = flagGeo.attributes.position;
     for (let i = 0; i < fPos.count; i++) {
       const fx = fPos.getX(i);
@@ -793,23 +980,19 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     }
     fPos.needsUpdate = true;
 
-    // Animate airplane flying slowly across night sky + blinking lights
+    // Flying airplane + spinning tea-stall ceiling fan + wagging street dogs
     airplane.position.x -= dt * 3.2;
     if (airplane.position.x < -55) airplane.position.x = 55;
     const blink = Math.floor(t * 2.5) % 2 === 0;
     planeRed.visible = blink;
     planeGreen.visible = !blink;
 
-    // Animate living Dhaka traffic!
-    vehicles.forEach((v) => {
-      v.group.position.z += v.dir * v.speed * dt;
-      if (v.group.position.z < -108) v.group.position.z = 14;
-      if (v.group.position.z > 16) v.group.position.z = -104;
-      v.x = v.group.position.x;
-      v.z = v.group.position.z;
+    teaFan.rotation.y += dt * 7.5;
+    dogs.forEach((d) => {
+      d.tail.rotation.z = Math.sin(t * 6.5 + d.phase) * 0.35;
     });
 
-    // Animate walking sidewalk pedestrians!
+    // Walking sidewalk pedestrians
     pedestrians.forEach((p) => {
       p.group.position.z += p.dir * p.speed * dt;
       if (p.group.position.z < -104) p.group.position.z = 12;
@@ -817,22 +1000,41 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
       p.group.position.y = 0.24 + Math.abs(Math.sin(t * 5.2 + p.speed)) * 0.04;
     });
 
-    // Animate river boat bobbing
+    // River boat bobbing
     boat.position.y = 0.08 + Math.sin(t * 1.6) * 0.08;
     boat.rotation.z = Math.sin(t * 1.1) * 0.03;
 
-    // Rain falling
+    // Dynamic Storm Escalation & Periodic Lightning Flash!
+    const stormRatio = Math.min(1, loopMinutes / 44);
+    const rainSpeed = 19 + stormRatio * 14;
+    rainMat.opacity = 0.25 + stormRatio * 0.22;
     const rArr = rainGeo.attributes.position.array;
     for (let i = 0; i < rainCount; i++) {
-      const dy = 20 * dt;
+      const dy = rainSpeed * dt;
       rArr[i * 6 + 1] -= dy;
       rArr[i * 6 + 4] -= dy;
       if (rArr[i * 6 + 4] < 0) {
         rArr[i * 6 + 1] = 15.5;
-        rArr[i * 6 + 4] = 16.0;
+        rArr[i * 6 + 4] = 16.05;
       }
     }
     rainGeo.attributes.position.needsUpdate = true;
+
+    if (!lightsOff && loopMinutes >= 10) {
+      lightningTimer -= dt;
+      if (lightningTimer <= 0) {
+        lightningFlash = 1.0;
+        lightningTimer = 19 + Math.random() * 14 - stormRatio * 7;
+        onLightning?.();
+      }
+    }
+    if (lightningFlash > 0) {
+      lightningFlash = Math.max(0, lightningFlash - dt * 4.5);
+      scene.background.setHex(lightningFlash > 0.45 ? flashSkyHex : baseSkyHex);
+      moonLight.intensity = 1.08 + lightningFlash * 2.4;
+    } else {
+      moonLight.intensity = 1.08;
+    }
 
     // Tea kettle steam
     const sArr = steamGeo.attributes.position.array;
@@ -842,10 +1044,37 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     }
     steamGeo.attributes.position.needsUpdate = true;
 
-    // Streetlight flicker / blackout
+    // Streetlight flicker (intensifies dramatically after 10:36 PM!)
     streetLights.forEach((sl) => {
-      sl.light.intensity = lightsOff ? 0 : sl.baseIntensity * (0.94 + Math.sin(t * 3 + sl.idx) * 0.06);
+      if (lightsOff) {
+        sl.light.intensity = 0;
+      } else if (loopMinutes >= 36) {
+        const surge = Math.sin(t * 17 + sl.idx * 3.1) > 0.72 ? 0.35 : 1.0;
+        sl.light.intensity = sl.baseIntensity * surge;
+      } else {
+        sl.light.intensity = sl.baseIntensity * (0.94 + Math.sin(t * 3 + sl.idx) * 0.06);
+      }
     });
+
+    // Jabbar Stealth Patrol Cone Detection (active from Loop 2+ when Jabbar isn't an ally)
+    const stealthActive = (loopNum >= 2 || loopMinutes >= 14) && !jabbarAlly && !lightsOff;
+    jabbarCone.visible = stealthActive;
+    stealthCooldown = Math.max(0, stealthCooldown - dt);
+    if (stealthActive && !activeUI && !riding && stealthCooldown <= 0) {
+      const jp = jabbarRig.root.position;
+      toPlayer.set(camera.position.x - jp.x, 0, camera.position.z - jp.z);
+      const dist = toPlayer.length();
+      // Hiding under deep shopfront awnings (|x| > 8.75) keeps player hidden in shadow!
+      const hiddenUnderAwning = Math.abs(camera.position.x) > 8.75 && !flashlightOn;
+      if (dist > 0.6 && dist < 5.2 && !hiddenUnderAwning) {
+        jabbarForward.set(Math.sin(jabbarRig.root.rotation.y), 0, Math.cos(jabbarRig.root.rotation.y));
+        toPlayer.normalize();
+        if (jabbarForward.dot(toPlayer) > 0.62) {
+          stealthCooldown = 9.0;
+          onStealthSpotted?.();
+        }
+      }
+    }
 
     // Update characters & nearest interactable
     const liveAmp = soundEngine.getVoiceAmplitude();
@@ -876,9 +1105,30 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     teleportTo(zoneId) {
       const z = ZONE_TARGETS[zoneId];
       if (!z) return;
+      if (traffic.isRiding()) {
+        traffic.toggleRide(camera.position);
+      }
       camera.position.set(z.x, 1.72, z.z);
       yaw = z.yaw;
       pitch = z.pitch;
+    },
+    toggleRickshawRide() {
+      return traffic.toggleRide(camera.position, (ny, np) => {
+        yaw = ny;
+        pitch = np;
+      });
+    },
+    isRidingRickshaw() {
+      return traffic.isRiding();
+    },
+    setLoopState({ minutes = 0, loop = 1, ally = false }) {
+      loopMinutes = minutes;
+      loopNum = loop;
+      jabbarAlly = ally;
+    },
+    setJoystick(nx, ny) {
+      joyVec.x = nx;
+      joyVec.y = ny;
     },
     setLightsOff(off) { lightsOff = off; },
     setUIBlocked(blocked) { activeUI = blocked; },
@@ -893,12 +1143,12 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     triggerNearest() { if (currentHover) onInteract?.(currentHover.id); },
     toggleFlashlight() {
       flashlightOn = !flashlightOn;
-      flashlight.intensity = flashlightOn ? 38 : 0;
+      flashlight.intensity = flashlightOn ? 40 : 0;
       return flashlightOn;
     },
     captureSnapshot() {
       renderer.render(scene, camera);
-      return canvas.toDataURL('image/jpeg', 0.72);
+      return canvas.toDataURL('image/jpeg', 0.78);
     },
     cycleQuality() {
       qualityMode = qualityMode === 'smooth' ? 'balanced' : qualityMode === 'balanced' ? 'high' : 'smooth';
@@ -912,8 +1162,15 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
         playerX: camera.position.x,
         playerZ: camera.position.z,
         playerYaw: yaw,
-        targets: interactables.map((it) => ({ id: it.id, x: it.pos.x, z: it.pos.z, label: it.label, color: it.rig ? '#facc15' : '#38bdf8' })),
-        vehicles: vehicles.map((v) => ({ x: v.x, z: v.z })),
+        ridingRickshaw: traffic.isRiding(),
+        targets: interactables.map((it) => ({
+          id: it.id,
+          x: it.pos.x,
+          z: it.pos.z,
+          label: it.label,
+          color: it.id === 'rickshaw_ride' ? '#4ade80' : it.rig ? '#facc15' : '#38bdf8',
+        })),
+        vehicles: traffic.vehicles.map((v) => ({ x: v.x, z: v.z, type: v.type })),
       };
     },
   };

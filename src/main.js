@@ -5,6 +5,7 @@ import {
   INITIAL_SMS,
   VOICE_SCRIPTS,
   ENDINGS,
+  TIMELINE_NODES,
 } from './data/storyData.js';
 import { soundEngine } from './audio/soundEngine.js';
 import { createOldDhakaWorld } from './scene/oldDhakaWorld.js';
@@ -12,6 +13,8 @@ import { createMinimapRadar } from './ui/minimapRadar.js';
 import { setupPhoneUI } from './ui/phoneUI.js';
 import { setupClueBoardUI } from './ui/clueBoardUI.js';
 import { setupPuzzlesUI } from './ui/puzzlesUI.js';
+import { downloadEndingShareCard } from './ui/endingCardGenerator.js';
+import { loadSavedPhotos, saveDslrPhoto, clearSavedPhotos } from './storage/photoStore.js';
 
 const SAVE_KEY = 'lane400_save_v2';
 const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
@@ -46,12 +49,12 @@ function makeDefaultState() {
     aliSpoken: false,
     clockPaused: false,
     endingActive: false,
+    activeEndingType: 'true',
   };
 }
 
 let state = makeDefaultState();
 
-// Load persistent localStorage save & ending trophies!
 function loadSave() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -64,10 +67,13 @@ function loadSave() {
 
 function persistSave() {
   try {
+    // Store photos in IndexedDB (photoStore.js) instead of bloating localStorage 5MB quota!
+    const { userPhotos: _omitPhotos, ...compactState } = state;
     localStorage.setItem(
       SAVE_KEY,
       JSON.stringify({
-        ...state,
+        ...compactState,
+        photoCount: state.userPhotos?.length || 0,
         started: false,
         clockPaused: false,
         endingActive: false,
@@ -83,9 +89,15 @@ if (existingSave && Array.isArray(existingSave.discoveredEndings)) {
   state.discoveredEndings = existingSave.discoveredEndings;
 }
 
+// Hydrate DSLR snapshots asynchronously from IndexedDB (migrating any legacy localStorage snapshots)
+loadSavedPhotos(existingSave?.userPhotos || []).then((photos) => {
+  state.userPhotos = photos;
+});
+
 let dialogueQueue = [];
 let currentVoiceId = null;
 let lastInteractable = null;
+let sirenPlayedInLoop = false;
 
 const titleScreen = document.getElementById('title-screen');
 const endingScreen = document.getElementById('ending-screen');
@@ -95,6 +107,7 @@ const crosshair = document.getElementById('crosshair');
 const mobileControls = document.getElementById('mobile-controls');
 const interactPrompt = document.getElementById('interact-prompt');
 const interactLabel = document.getElementById('interact-label');
+const rideBanner = document.getElementById('ride-banner');
 const dlgBox = document.getElementById('dialogue-box');
 const dlgPortrait = document.getElementById('dlg-portrait');
 const dlgSpeaker = document.getElementById('dlg-speaker');
@@ -169,7 +182,7 @@ function getActiveObjective() {
   if (!state.aliSpoken) return { targetId: 'ali', label: 'আলী চাচা', text: 'চা স্টলে আলী চাচার সাথে কথা বলো' };
   if (!state.clues.includes('fuchka_witness')) return { targetId: 'fuchka', label: 'রহিমের ফুচকা', text: 'ফুচকা স্টলে রাতের সাক্ষ্য নাও' };
   if (!state.clues.includes('fashion_jacket')) return { targetId: 'fashion_house', label: 'নিউ ফ্যাশন হাউস', text: 'নিউ ফ্যাশন হাউসে জ্যাকেট বিল খোঁজো' };
-  if (!state.pharmacyUnlocked) return { targetId: 'pharmacy', label: 'মায়া ফার্মেসি', text: 'রেডিও কোড (৪০০৩) দিয়ে মায়া ফার্মেসি খোলো' };
+  if (!state.pharmacyUnlocked) return { targetId: 'pharmacy', label: 'মায়া ফার্মেসি', text: 'রেডিওর মর্স কোড ডিকোড করে মায়া ফার্মেসি খোলো' };
   if (!state.darkroomSolved) return { targetId: 'darkroom', label: 'ডার্করুম', text: 'তিনতলা বাড়িতে নীলার কথা শুনে ডার্করুম ছবি ডেভেলপ করো' };
   if (!state.aliKeyGiven) return { targetId: 'ali', label: 'আলী চাচা', text: 'আলী চাচার কাছ থেকে মেইন সুইচ চাবি নাও' };
   if (!state.cctvSolved) return { targetId: 'control_room', label: 'কন্ট্রোল রুম', text: 'ব্রেকার সুইচ ও সিসিটিভি ডিভিআর চালু করো' };
@@ -196,35 +209,41 @@ function updateHUD() {
   document.getElementById('bar-neela').style.transform = `scaleX(${Math.max(0.02, state.neelaTrust / 100)})`;
   document.getElementById('bar-jabbar').style.transform = `scaleX(${Math.max(0.02, state.jabbarSuspicion / 100)})`;
 
+  world?.setLoopState({ minutes: state.minutes, loop: state.loop, ally: state.jabbarAlly });
+  soundEngine.setRainIntensity(0.45 + Math.min(0.45, (state.minutes / 44) * 0.45));
   soundEngine.setHeartbeat(state.started && !state.endingActive && state.minutes >= 38);
-}
 
-function saveVoiceClip(voiceId) {
-  const meta = VOICE_SCRIPTS.find((v) => v.id === voiceId);
-  if (meta && !state.unlockedVoices.some((x) => x.id === voiceId)) {
-    state.unlockedVoices.push({ id: voiceId, speaker: CHARACTERS[meta.char]?.name || meta.char, text: meta.text });
+  if (state.started && !sirenPlayedInLoop && state.minutes >= 36) {
+    sirenPlayedInLoop = true;
+    soundEngine.playPoliceSiren();
+    toast('দূরে পুলিশের টহল সাইরেন শোনা যাচ্ছে... হাতে মাত্র কয়েক মিনিট!');
   }
 }
 
 function playCharacterLine(charId, voiceId) {
-  if (!voiceId) return;
   currentVoiceId = voiceId;
-  saveVoiceClip(voiceId);
+  const entry = VOICE_SCRIPTS.find((v) => v.id === voiceId);
+  if (entry && !state.unlockedVoices.some((u) => u.id === voiceId)) {
+    state.unlockedVoices.push({
+      id: voiceId,
+      speaker: CHARACTERS[charId]?.name || charId,
+      text: entry.text,
+    });
+    persistSave();
+  }
   world?.setCharacterSpeaking(charId, true);
   soundEngine.playVoice(voiceId, {
-    onStart: () => {
-      dlgVoiceEq.classList.add('speaking');
-      world?.setCharacterSpeaking(charId, true);
-    },
+    onStart: () => dlgVoiceEq.classList.add('speaking'),
     onEnd: () => {
       dlgVoiceEq.classList.remove('speaking');
-      world?.setCharacterSpeaking(null, false);
+      world?.setCharacterSpeaking(charId, false);
     },
   });
 }
 
 function anyModalOpen() {
-  return [...document.querySelectorAll('.modal')].some((m) => !m.classList.contains('hidden')) || !dlgBox.classList.contains('hidden');
+  if (!dlgBox.classList.contains('hidden')) return true;
+  return Array.from(document.querySelectorAll('.modal')).some((m) => !m.classList.contains('hidden'));
 }
 
 function syncUIBlock() {
@@ -301,11 +320,42 @@ function advanceLoopIfNeeded(targetLoop) {
   }
 }
 
+function syncRickshawUI(riding) {
+  const btn = document.getElementById('btn-rickshaw');
+  if (btn) {
+    btn.classList.toggle('active', riding);
+    btn.setAttribute('aria-pressed', String(riding));
+  }
+  rideBanner?.classList.toggle('hidden', !riding);
+}
+
+function toggleRickshawRide(withGreeting = false) {
+  if (!state.started || state.endingActive) return;
+  const riding = world.toggleRickshawRide();
+  syncRickshawUI(riding);
+  soundEngine.playRickshawBell(true);
+  if (riding) {
+    toast('কাদের মিয়ার রিকশায় উঠেছো! (W গতি বাড়াও, Space বেল, R নামো)');
+    if (withGreeting && !state.unlockedVoices.some((v) => v.id === 'kader_rickshaw_01')) {
+      soundEngine.playVoice('kader_rickshaw_01');
+      state.unlockedVoices.push({
+        id: 'kader_rickshaw_01',
+        speaker: CHARACTERS.kader.name,
+        text: 'মামা, এই বৃষ্টির রাইতে কই যাইবেন? চকবাজার না বুড়িগঙ্গা ঘাট? উঠেন, টান দিয়া লইয়া যাই!',
+      });
+      persistSave();
+    }
+  } else {
+    toast('রিকশা থেকে নেমে ফুটপাতে দাঁড়িয়েছো।');
+  }
+}
+
 function triggerTimeLoopReset(reasonText, targetLoop = null) {
   soundEngine.stopVoice();
   soundEngine.setHeartbeat(false);
   soundEngine.playSFX('blackout');
   world.setLightsOff(true);
+  syncRickshawUI(false);
 
   const black = document.getElementById('blackout-screen');
   document.getElementById('blackout-text').textContent = reasonText || 'রাত ১০:৪৪ PM — সব লাইট নিভে গেল...';
@@ -330,6 +380,8 @@ function triggerTimeLoopReset(reasonText, targetLoop = null) {
           world.setLightsOff(false);
           state.loop = targetLoop ? Math.max(state.loop, targetLoop) : Math.min(5, state.loop + 1);
           state.minutes = 0;
+          state.jabbarSuspicion = Math.max(25, state.jabbarSuspicion - 20);
+          sirenPlayedInLoop = false;
           world.teleportTo('tea');
           persistSave();
           updateHUD();
@@ -347,9 +399,27 @@ function triggerTimeLoopReset(reasonText, targetLoop = null) {
   }, 2200);
 }
 
-// ALL INTERACTIONS (Longer Gated 4-Act Story + 6 Multi-Location Endings!)
+// ALL INTERACTIONS (v3.0: Every shopkeeper, Majhi, Rickshaw puller, Carrom corner & Street Dog voiced/interactive!)
 function handleInteract(id) {
   if (state.endingActive) return;
+
+  if (id === 'rickshaw_ride') {
+    toggleRickshawRide(true);
+    return;
+  }
+  if (id === 'street_dog') {
+    soundEngine.playDogBark();
+    toast('পথকুকুরটা বৃষ্টির মাঝে দোকানের ছাউনির নিচে লেজ নাড়ছে!');
+    return;
+  }
+  if (id === 'carrom') {
+    soundEngine.playSFX('switch');
+    startDialogue([{
+      speaker: 'vendor',
+      text: 'ক্যারাম বোর্ডের পাশে দাঁড়ানো এক যুবক ফিসফিস করল: “ভাই, জব্বার টর্চ নিয়া রাস্তায় টহল দিলে দোকানের ছাউনির নিচে ঢুকে টর্চ নিভায়া রাখবেন, তাইলে ও ধরতে পারবে না!”',
+    }]);
+    return;
+  }
 
   if (id === 'ali') {
     state.aliSpoken = true;
@@ -391,26 +461,26 @@ function handleInteract(id) {
     puzzlesUI.openRadioPuzzle();
   } else if (id === 'noor_elec') {
     addClue('noor_dvr_log');
-    startDialogue([{ speaker: 'vendor', text: 'নূর ইলেকট্রনিক্সের মালিক বলল: “ভাই, আমাদের বাইরের ক্যামেরায় রাত ১০:১৫-এ একটা কালো SUV গোডাউনের পেছনে থামতে দেখছি!”' }]);
+    startDialogue([{ speaker: 'vendor', voice: 'vendor_noor_01', text: 'নূর ইলেকট্রনিক্সের মালিক বলল: “ভাই, আমাদের বাইরের ক্যামেরায় রাত ১০:১৫-এ একটা কালো SUV গোডাউনের পেছনে থামতে দেখছি!”' }]);
   } else if (id === 'fuchka') {
     addClue('fuchka_witness');
     state.aliTrust = Math.min(100, state.aliTrust + 6);
-    pushSms('রহিম মামা (ফুচকা)', 'রাত ১০:৪২-এ একই জ্যাকেটের দুজন লোক ঢুকেছিল—দ্বিতীয়জনের হাতে সিলভার ব্রেসলেট ছিল!');
-    startDialogue([{ speaker: 'vendor', text: '“ভাই, ফুচকার টক পরে খাইবেন! ওই রাতে ঠিক আপনার মতো জ্যাকেট পরা দুজন ঢুকছিল... একজনের হাতে সিলভার ব্রেসলেট!”' }]);
+    pushSms('রহিম মামা (ফুচকা)', 'রাত ১০:৪২-এ একই জ্যাকেটের দুজন লোক ঢুকেছিল, দ্বিতীয়জনের হাতে সিলভার ব্রেসলেট ছিল!');
+    startDialogue([{ speaker: 'vendor', voice: 'vendor_fuchka_01', text: '“ভাই, ফুচকার টক পরে খাইবেন! ওই রাতে ঠিক আপনার মতো জ্যাকেট পরা দুজন ঢুকছিল, একজনের হাতে সিলভার ব্রেসলেট!”' }]);
   } else if (id === 'fashion_house') {
     addClue('fashion_jacket');
     addItem('jacket_receipt');
-    startDialogue([{ speaker: 'rafsan', text: 'নিউ ফ্যাশন হাউসের ক্যাশ মেমোতে দেখা যাচ্ছে—১৪ নভেম্বর একই মডেলের ২টি কালো জ্যাকেট কিনেছিল “সোহেল”! মানে ওটা আমাকে ফাঁসানোর ফাঁদ ছিল!' }]);
+    startDialogue([{ speaker: 'rafsan', voice: 'rafsan_fashion_01', text: 'নিউ ফ্যাশন হাউসের ক্যাশ মেমোতে দেখা যাচ্ছে, ১৪ নভেম্বর একই মডেলের ২টি কালো জ্যাকেট কিনেছিল “সোহেল”! মানে ওটা আমাকে ফাঁসানোর ফাঁদ ছিল!' }]);
   } else if (id === 'mama_sweets') {
     addClue('mama_ledger');
-    startDialogue([{ speaker: 'vendor', text: 'মামা সুইটসের খাতায় লেখা: “রাত ৯:৪০-এ গোডাউনের দারোয়ানের জন্য স্পেশাল মিষ্টি পাঠানো হয়েছিল—বিল দিয়েছে সোহেল।”' }]);
+    startDialogue([{ speaker: 'vendor', voice: 'vendor_mama_01', text: 'মামা সুইটসের খাতায় তো পরিষ্কার লেখা ভাই: “রাত ৯:৪০-এ গোডাউনের দারোয়ানের জন্য স্পেশাল মিষ্টি নিছিল সোহেল!”' }]);
   } else if (id === 'jilapi') {
     addClue('jilapi_receipt');
     addItem('jilapi_packet');
-    startDialogue([{ speaker: 'rafsan', text: 'গরম জিলাপির কাগজটা খুলে দেখি—এটা তো ১৪ নভেম্বরের কেমিক্যাল ড্রাম ডেলিভারির রসিদ! নিচে পরিষ্কার সাইন: “সোহেল”!' }]);
+    startDialogue([{ speaker: 'rafsan', voice: 'rafsan_jilapi_01', text: 'গরম জিলাপির ঠোঙার কাগজটা খুলে দেখি, এটা তো ১৪ নভেম্বরের কেমিক্যাল ড্রাম ডেলিভারির আসল রসিদ! নিচে পরিষ্কার স্বাক্ষর: “সোহেল”!' }]);
   } else if (id === 'kebab') {
     pushSms('Unknown (N)', 'সাবধান! ৪০০ নম্বর গলির পর ৪০১ নম্বর গলিটাও আজ রাত ১০:০০টায় জেগে উঠবে।');
-    startDialogue([{ speaker: 'rafsan', text: 'কাবাবের ধোঁয়ার মাঝে এক বৃদ্ধ ফিসফিস করে বলল: “ভাই, এই গলির শেষ নাই। ৪০০-র পর ৪০১ নম্বর গলিটাও নাকি আজ রাতে শুরু হবে।”' }]);
+    startDialogue([{ speaker: 'majhi', voice: 'vendor_kebab_01', text: 'কাবাবের ধোঁয়ার মাঝে এক বৃদ্ধ ফিসফিস করে বলল: “ভাইজান, এই গলির শেষ নাই। ৪০০-র পর ৪০১ নম্বর গলিটাও নাকি আজ রাত ১০টায় জেগে উঠবে!”' }]);
   } else if (id === 'jabbar') {
     if (state.cctvSolved) {
       startDialogue([{
@@ -446,7 +516,7 @@ function handleInteract(id) {
     }]);
   } else if (id === 'diary') {
     addClue('burned_diary');
-    startDialogue([{ speaker: 'rafsan', text: 'সিঁড়ির নিচে পোড়া ডায়েরির পাতা: ১৪ নভেম্বর, ইমরানকে নকল ওষুধ খাইয়ে গোডাউনে রাখা হয়েছিল!' }]);
+    startDialogue([{ speaker: 'rafsan', voice: 'rafsan_diary_01', text: 'সিঁড়ির নিচে পোড়া ডায়েরির পাতা: ১৪ নভেম্বর ইমরানকে নকল ওষুধ খাইয়ে এই গোডাউনেই আটকে রাখা হয়েছিল!' }]);
   } else if (id === 'neela') {
     startDialogue([{
       speaker: 'neela', voice: state.loop >= 3 ? 'neela_l3_01' : 'neela_l1_01',
@@ -515,7 +585,6 @@ function handleInteract(id) {
       ],
     }]);
   } else if (id === 'sohel') {
-    // GATED: Players cannot end the game in 2 minutes anymore!
     if (!state.pharmacyUnlocked || !state.darkroomSolved || !state.cctvSolved) {
       toast('এখনো সোহেলের মুখোমুখি হওয়ার মতো যথেষ্ট প্রমাণ নেই! আগে ফার্মেসি, ডার্করুম ও কন্ট্রোল রুম শেষ করো।');
       return;
@@ -550,9 +619,11 @@ function openFinalConfrontation() {
 
 function showEnding(type) {
   state.endingActive = true;
+  state.activeEndingType = type;
   world.setPaused(true);
   closeDialogue();
   soundEngine.setHeartbeat(false);
+  syncRickshawUI(false);
 
   if (!state.discoveredEndings.includes(type)) {
     state.discoveredEndings.push(type);
@@ -571,10 +642,49 @@ function showEnding(type) {
     <span>ক্লু: ${toBn(state.clues.length)}/${toBn(Object.keys(CLUES).length)}</span>
     <span>উন্মোচিত সত্য: ${toBn(state.deductions.length)}/৫</span>
   `;
+
+  // Post-credit Alley 401 unlock button when player reaches True/Secret ending or 2+ endings!
+  const canEpilogue = type === 'true' || type === 'secret' || state.discoveredEndings.length >= 2;
+  document.getElementById('btn-epilogue-401')?.classList.toggle('hidden', !canEpilogue);
+  document.getElementById('epilogue-401-box')?.classList.add('hidden');
+
   endingScreen.classList.remove('hidden');
   endingScreen.classList.add('active');
   syncUIBlock();
   if (e.voice) soundEngine.playVoice(e.voice);
+}
+
+function openTimelineModal() {
+  const actNow = computeAct();
+  const treeEl = document.getElementById('timeline-tree');
+  treeEl.innerHTML = TIMELINE_NODES.map((node, idx) => {
+    const actIdx = idx + 1;
+    const statusClass = actIdx < actNow ? 'done' : actIdx === actNow ? 'current' : '';
+    const statusText = actIdx < actNow ? 'সম্পন্ন' : actIdx === actNow ? 'চলমান অধ্যায়' : 'অপেক্ষমাণ';
+    return `
+      <div class="tl-node ${statusClass}">
+        <div class="tl-node-head"><span>${node.act}</span><span>${statusText}</span></div>
+        <h4>${node.title}</h4>
+        <ul>${node.steps.map((s) => `<li>${s}</li>`).join('')}</ul>
+      </div>
+    `;
+  }).join('');
+
+  const trophyEl = document.getElementById('ending-trophy-grid');
+  trophyEl.innerHTML = Object.entries(ENDINGS)
+    .map(([key, end]) => {
+      const unlocked = state.discoveredEndings.includes(key);
+      return `
+        <div class="trophy-card ${unlocked ? 'unlocked' : ''}">
+          <h4>${unlocked ? `আনলকড: ${end.title}` : `লক করা (${end.badge})`}</h4>
+          <p>${unlocked ? `${end.location}` : `লোকেশন সূত্র: ${end.location}`}</p>
+        </div>
+      `;
+    })
+    .join('');
+
+  document.getElementById('timeline-modal').classList.remove('hidden');
+  syncUIBlock();
 }
 
 // INIT 3D WORLD, RADAR & UI
@@ -588,6 +698,25 @@ const world = createOldDhakaWorld(canvas, {
       interactLabel.textContent = item.label;
       interactPrompt.classList.remove('hidden');
     } else interactPrompt.classList.add('hidden');
+  },
+  onLightning: () => {
+    if (!state.started || state.endingActive) return;
+    const lf = document.getElementById('lightning-flash');
+    lf?.classList.add('active');
+    setTimeout(() => lf?.classList.remove('active'), 160);
+    soundEngine.playSFX('thunder');
+  },
+  onStealthSpotted: () => {
+    if (!state.started || state.endingActive) return;
+    state.jabbarSuspicion = Math.min(100, state.jabbarSuspicion + 18);
+    soundEngine.playVoice('jabbar_l3_raid');
+    updateHUD();
+    persistSave();
+    if (state.jabbarSuspicion >= 100) {
+      triggerTimeLoopReset('জব্বারের টর্চের আলোয় ধরা পড়ে গেলে! পুরো গলি ঘিরে ফেলা হয়েছে...');
+    } else {
+      toast('সাবধান! জব্বারের টহল টর্চে ধরা পড়েছো! (দোকানের ছাউনির নিচে লুকাও বা টর্চ বন্ধ করো)');
+    }
   },
 });
 world.setPaused(true);
@@ -608,6 +737,7 @@ function launchGameplay() {
   soundEngine.resume();
   soundEngine.playSFX('notify');
   state.started = true;
+  sirenPlayedInLoop = state.minutes >= 36;
   world.setPaused(false);
   titleScreen.classList.remove('active');
   titleScreen.classList.add('hidden');
@@ -622,16 +752,19 @@ function launchGameplay() {
 
 document.getElementById('btn-start').addEventListener('click', () => {
   const trophies = state.discoveredEndings;
+  const photos = state.userPhotos || [];
   state = makeDefaultState();
   state.discoveredEndings = trophies;
+  state.userPhotos = photos;
   persistSave();
   launchGameplay();
-  toast('ফোনে অজানা মেসেজ এসেছে (P চাপো)।');
+  toast('ফোনে অজানা মেসেজ এসেছে (P চাপো)। রিকশায় উঠতে R চাপো!');
 });
 
 document.getElementById('btn-continue').addEventListener('click', () => {
   const saved = loadSave();
-  if (saved) state = { ...makeDefaultState(), ...saved };
+  const photos = state.userPhotos || [];
+  if (saved) state = { ...makeDefaultState(), ...saved, userPhotos: photos };
   launchGameplay();
   toast('সেভ করা খেলা থেকে শুরু হলো।');
 });
@@ -639,6 +772,9 @@ document.getElementById('btn-continue').addEventListener('click', () => {
 document.getElementById('btn-controls-toggle').addEventListener('click', () => {
   document.getElementById('controls-guide').classList.toggle('hidden');
 });
+document.getElementById('btn-title-timeline')?.addEventListener('click', openTimelineModal);
+document.getElementById('btn-timeline')?.addEventListener('click', openTimelineModal);
+document.getElementById('btn-rickshaw')?.addEventListener('click', () => toggleRickshawRide(true));
 
 function toggleTorch() {
   const on = world.toggleFlashlight();
@@ -651,7 +787,7 @@ function toggleTorch() {
   toast(on ? 'টর্চ চালু হয়েছে (F)।' : 'টর্চ বন্ধ।');
 }
 
-function takePhoto() {
+async function takePhoto() {
   if (!state.started || state.endingActive) return;
   const flash = document.getElementById('shutter-flash');
   flash.classList.add('active');
@@ -659,14 +795,15 @@ function takePhoto() {
   soundEngine.playShutter();
 
   const dataUrl = world.captureSnapshot();
-  state.userPhotos = state.userPhotos || [];
-  state.userPhotos.unshift({ dataUrl, time: formatClock(state.minutes), place: objText.textContent });
-  if (state.userPhotos.length > 5) state.userPhotos.pop();
+  const kept = await saveDslrPhoto({ dataUrl, time: formatClock(state.minutes), place: objText.textContent });
+  state.userPhotos = kept;
   persistSave();
-  toast(`ছবি সেভ হয়েছে! (মোট: ${toBn(state.userPhotos.length)}/৫ — ফোনের ক্যামেরায় দেখো)`);
-  if (state.userPhotos.length === 5 && !state.clues.includes('secret_polaroid')) {
-    addClue('secret_polaroid');
-    pushSms('Unknown (N)', 'দারুণ ফটোগ্রাফার! ৫টি ছবি তোলার পুরস্কার: গোপন পোলারয়েড ৪০১ আনলক হয়েছে!');
+  toast(`ছবি সেভ হয়েছে! (মোট: ${toBn(state.userPhotos.length)}/১২ — ফোনের ক্যামেরায় দেখো)`);
+  if (state.userPhotos.length >= 5 && !state.clues.includes('dhaka_street_archive')) {
+    addClue('dhaka_street_archive');
+    state.neelaTrust = Math.min(100, state.neelaTrust + 10);
+    updateHUD();
+    pushSms('Unknown (N)', 'দারুণ ফটোগ্রাফার! ৫টি ছবি তোলায় রাফসানের স্ট্রিট ফটোগ্রাফি আর্কাইভ ক্লু আনলক হয়েছে!');
   }
 }
 
@@ -713,30 +850,87 @@ document.querySelectorAll('#zone-bar button').forEach((btn) => {
     document.querySelectorAll('#zone-bar button').forEach((b) => b.classList.remove('active'));
     btn.classList.add('active');
     world.teleportTo(btn.dataset.zone);
+    syncRickshawUI(false);
     soundEngine.playSFX('switch');
   });
 });
 
-document.querySelectorAll('#mobile-controls button').forEach((btn) => {
-  const dir = btn.dataset.move;
-  if (dir === 'interact') btn.addEventListener('click', () => world.triggerNearest());
-  else {
-    btn.addEventListener('pointerdown', () => world.setMobileMove(dir, true));
-    btn.addEventListener('pointerup', () => world.setMobileMove(dir, false));
-    btn.addEventListener('pointerleave', () => world.setMobileMove(dir, false));
-  }
+// Smooth Virtual Thumb-Joystick + Mobile Quick Actions
+const joyZone = document.getElementById('joy-zone');
+const joyKnob = document.getElementById('joy-knob');
+let joyPointerId = null;
+if (joyZone && joyKnob) {
+  const updateJoy = (clientX, clientY) => {
+    const rect = joyZone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxR = rect.width * 0.34;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    joyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+    world.setJoystick(dx / maxR, dy / maxR);
+  };
+  const resetJoy = () => {
+    joyPointerId = null;
+    joyKnob.style.transform = 'translate(0px, 0px)';
+    world.setJoystick(0, 0);
+  };
+  joyZone.addEventListener('pointerdown', (e) => {
+    joyPointerId = e.pointerId;
+    joyZone.setPointerCapture?.(e.pointerId);
+    updateJoy(e.clientX, e.clientY);
+  });
+  joyZone.addEventListener('pointermove', (e) => {
+    if (e.pointerId === joyPointerId) updateJoy(e.clientX, e.clientY);
+  });
+  joyZone.addEventListener('pointerup', resetJoy);
+  joyZone.addEventListener('pointercancel', resetJoy);
+}
+document.getElementById('mob-btn-interact')?.addEventListener('click', () => world.triggerNearest());
+document.getElementById('mob-btn-rickshaw')?.addEventListener('click', () => toggleRickshawRide(true));
+document.getElementById('mob-btn-torch')?.addEventListener('click', toggleTorch);
+
+document.getElementById('btn-share-card')?.addEventListener('click', () => {
+  const ending = ENDINGS[state.activeEndingType] || ENDINGS.true;
+  downloadEndingShareCard({
+    ending,
+    state,
+    totalClues: Object.keys(CLUES).length,
+    toBn,
+  });
+  toast('এন্ডিং শেয়ার কার্ড (JPG) ডাউনলোড হয়েছে!');
+});
+
+document.getElementById('btn-epilogue-401')?.addEventListener('click', () => {
+  document.getElementById('epilogue-401-box')?.classList.remove('hidden');
+  soundEngine.playVoice('epilogue_401');
 });
 
 document.getElementById('btn-play-again').addEventListener('click', () => window.location.reload());
-document.getElementById('btn-reset-save').addEventListener('click', () => {
+document.getElementById('btn-reset-save').addEventListener('click', async () => {
   localStorage.removeItem(SAVE_KEY);
+  await clearSavedPhotos();
   window.location.reload();
 });
 
 window.addEventListener('keydown', (e) => {
   if (!state.started || state.endingActive) return;
   if (e.code === 'KeyE' && !anyModalOpen() && lastInteractable) handleInteract(lastInteractable.id);
-  else if (e.code === 'KeyP') {
+  else if (e.code === 'KeyR' && !anyModalOpen()) toggleRickshawRide(true);
+  else if (e.code === 'Space' && world.isRidingRickshaw() && !anyModalOpen()) {
+    e.preventDefault();
+    soundEngine.playRickshawBell(true);
+  } else if (e.code === 'KeyT') {
+    const m = document.getElementById('timeline-modal');
+    if (m.classList.contains('hidden')) openTimelineModal();
+    else m.classList.add('hidden');
+    syncUIBlock();
+  } else if (e.code === 'KeyP') {
     const m = document.getElementById('phone-modal');
     if (m.classList.contains('hidden')) phoneUI.open();
     else m.classList.add('hidden');
@@ -756,7 +950,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Minimap Radar refresh (smooth 10 Hz — zero CPU drain!)
+// Minimap Radar refresh (smooth 10 Hz)
 setInterval(() => {
   if (!state.started || state.endingActive) return;
   const rd = world.getRadarData();
@@ -769,7 +963,7 @@ setInterval(() => {
   }
 }, 100);
 
-// Clock & Auto-save tick (slower 8-minute loop pace so player enjoys the whole bustling city!)
+// Clock & Auto-save tick
 setInterval(() => {
   if (!state.started || state.endingActive || state.clockPaused) return;
   state.minutes += 0.09;

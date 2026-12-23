@@ -29,7 +29,7 @@ export function setupPhoneUI(getState, actions) {
       const photos = state.clues.filter((cid) => actions.getClue(cid)?.image);
       const userSnaps = state.userPhotos || [];
       if (photos.length === 0 && userSnaps.length === 0) {
-        content.innerHTML = `<p style="color:#94a3b8;text-align:center;margin-top:40px;">এখনো কোনো ছবি নেই।<br/>কীবোর্ডে <b>V</b> বা ওপরে <b>ছবি</b> বাটনে ক্লিক করে পুরান ঢাকার ছবি তোলো!</p>`;
+        content.innerHTML = `<p style="color:#94a3b8;text-align:center;margin-top:40px;">এখনো কোনো ছবি নেই।<br/>কীবোর্ডে <b>V</b> বা ওপরে <b>ছবি</b> বাটনে ক্লিক করে পুরান ঢাকার ছবি তোলো! (৫টি ছবি তুললে বিশেষ ফটোগ্রাফি আর্কাইভ ক্লু আনলক হবে)</p>`;
       } else {
         const evidenceHtml = photos
           .map((cid) => {
@@ -45,8 +45,11 @@ export function setupPhoneUI(getState, actions) {
           .map(
             (s, i) => `
               <div class="sms-bubble">
-                <div class="sms-meta">DSLR স্ন্যাপ #${i + 1} • ${s.time}</div>
-                <img src="${s.dataUrl}" alt="রাফসানের তোলা ছবি ${i + 1}" style="width:100%;border-radius:6px;margin-top:6px;" />
+                <div class="sms-meta" style="display:flex;justify-content:space-between;align-items:center;">
+                  <span>DSLR স্ন্যাপ #${i + 1} • ${s.time}</span>
+                  <a href="${s.dataUrl}" download="Lane400_Snap_${i + 1}.jpg" style="color:#f5ae48;text-decoration:none;font-weight:700;">ডাউনলোড</a>
+                </div>
+                <img src="${s.dataUrl}" data-snap-idx="${i}" alt="রাফসানের তোলা ছবি ${i + 1}" style="width:100%;border-radius:6px;margin-top:6px;cursor:pointer;" />
               </div>`
           )
           .join('');
@@ -55,6 +58,13 @@ export function setupPhoneUI(getState, actions) {
           el.addEventListener('click', () => {
             const c = actions.getClue(el.dataset.openClue);
             actions.openEvidence(c.title, c.image, c.desc);
+          });
+        });
+        content.querySelectorAll('[data-snap-idx]').forEach((imgEl) => {
+          imgEl.addEventListener('click', () => {
+            const idx = Number(imgEl.dataset.snapIdx);
+            const snap = userSnaps[idx];
+            if (snap) actions.openEvidence(`রাফসানের DSLR স্ন্যাপ #${idx + 1} (${snap.time})`, snap.dataUrl, snap.place || 'পুরান ঢাকার ৪০০ নম্বর গলি');
           });
         });
       }
@@ -68,10 +78,10 @@ export function setupPhoneUI(getState, actions) {
             (v) => `
             <div class="sms-bubble" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
               <div>
-                <div class="sms-meta">🎙️ ${v.speaker}</div>
+                <div class="sms-meta">${v.speaker}</div>
                 <div style="font-size:0.82rem;color:#cbd5e1;">${v.text.slice(0, 62)}...</div>
               </div>
-              <button class="btn-next" style="padding:5px 10px;font-size:0.8rem;" data-play-voice="${v.id}">▶</button>
+              <button class="btn-next" style="padding:5px 10px;font-size:0.8rem;" data-play-voice="${v.id}">শোনো</button>
             </div>`
           )
           .join('');

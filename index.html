@@ -7,7 +7,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>পুরান ঢাকার ৪০০ নম্বর গলি — Lane 400</title>
+  <title>পুরান ঢাকার ৪০০ নম্বর গলি — Lane 400 (v3.0)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
@@ -18,6 +18,7 @@
 
   <div id="rain-vignette" class="overlay-fx"></div>
   <div id="danger-flash" class="overlay-fx"></div>
+  <div id="lightning-flash"></div>
   <div id="shutter-flash"></div>
   <div id="blackout-screen" class="overlay-fx">
     <div id="blackout-text"></div>
@@ -31,26 +32,29 @@
   <section id="title-screen" class="screen active">
     <div class="title-bg" style="background: linear-gradient(90deg, rgba(7,10,16,0.94) 0%, rgba(7,10,16,0.62) 55%, rgba(7,10,16,0.86) 100%), url('./portraits/keyart.jpg') center/cover no-repeat, #0b1018;"></div>
     <div class="title-content">
-      <div class="title-kicker">পুরান ঢাকার টাইম-লুপ ডিটেকটিভ থ্রিলার</div>
+      <div class="title-kicker">পুরান ঢাকার টাইম-লুপ ডিটেকটিভ থ্রিলার • সংস্করণ ৩.০</div>
       <h1 class="game-title">পুরান ঢাকার<br />৪০০ নম্বর গলি</h1>
-      <p class="game-subtitle">“রাত ১০:৪৪ হওয়ার আগে পুরো শহরের দোকান, পত্রিকা স্টল ও বুড়িগঙ্গা ঘাটের সূত্র মেলাও, নইলে এই রাত আর কখনো শেষ হবে না।”</p>
+      <p class="game-subtitle">“রাত ১০:৪৪ হওয়ার আগে পুরো শহরের দোকান, রিকশা, পত্রিকা স্টল ও বুড়িগঙ্গা ঘাটের সূত্র মেলাও, নইলে এই রাত আর কখনো শেষ হবে না।”</p>
       <div id="save-summary" class="save-summary hidden"></div>
       <div class="title-actions">
         <button id="btn-continue" class="btn-primary hidden">আগের খেলা চালিয়ে যাও</button>
         <button id="btn-start" class="btn-primary">নতুন খেলা শুরু করো</button>
+        <button id="btn-title-timeline" class="btn-ghost">টাইমলাইন ও ৬ এন্ডিং</button>
         <button id="btn-controls-toggle" class="btn-ghost">কন্ট্রোল গাইড</button>
       </div>
       <div id="controls-guide" class="controls-guide hidden">
-        <span><b>W A S D</b> হাঁটা</span>
+        <span><b>W A S D</b> হাঁটা / রিকশার গতি</span>
         <span><b>মাউস ড্র্যাগ</b> চারপাশে দেখা</span>
         <span><b>E</b> ইন্টার‍্যাক্ট</span>
+        <span><b>R</b> রিকশা রাইড</span>
+        <span><b>Space</b> রিকশার বেল</span>
         <span><b>F</b> টর্চলাইট</span>
         <span><b>V</b> DSLR ছবি</span>
+        <span><b>T</b> টাইমলাইন</span>
         <span><b>P</b> ফোন</span>
         <span><b>C</b> ক্লু-বোর্ড</span>
-        <span><b>I</b> ব্যাগ</span>
       </div>
-      <p class="title-footnote">বাংলা ভয়েস, ৪টি অধ্যায়, ৯টি লোকেশন, ৬টি ভিন্ন এন্ডিং, লোকাল অফলাইন সেভ।</p>
+      <p class="title-footnote">৩৪টি বাংলা ভয়েস, রিয়েল 3D ঢাকার গাড়ি ও রিকশা রাইড, ৪টি অধ্যায়, ৯টি লোকেশন, ৬টি এন্ডিং।</p>
     </div>
   </section>
 
@@ -58,6 +62,9 @@
   <div id="interact-prompt" class="hidden">
     <span class="key-cap">E</span>
     <span id="interact-label">কথা বলো</span>
+  </div>
+  <div id="ride-banner" class="hidden">
+    <span>কাদের মিয়ার রিকশায় চলছো • <b>W/S</b> গতি • <b>Space</b> বেল • <b>R</b> নামো</span>
   </div>
 
   <!-- TOP HUD -->
@@ -86,7 +93,7 @@
 
     <div class="hud-objective" id="hud-objective">
       <span class="obj-tag">বর্তমান লক্ষ্য</span>
-      <span id="obj-text">আলী চাচা ও নূর ইলেকট্রনিক্সে কথা বলো</span>
+      <span id="obj-text">চা স্টলে আলী চাচার সাথে কথা বলো</span>
     </div>
 
     <!-- TOP-RIGHT: CIRCULAR GTA MINIMAP RADAR + COMPACT TOOLS -->
@@ -98,7 +105,9 @@
       <div class="hud-tools">
         <button id="btn-phone" class="hud-icon-btn" title="ফোন (P)">ফোন <span id="phone-badge" class="badge hidden">1</span></button>
         <button id="btn-clueboard" class="hud-icon-btn" title="ক্লু-বোর্ড (C)">ক্লু-বোর্ড</button>
+        <button id="btn-timeline" class="hud-icon-btn" title="লুপ টাইমলাইন ও এন্ডিং ট্রি (T)">টাইমলাইন</button>
         <button id="btn-inventory" class="hud-icon-btn" title="ব্যাগ (I)">ব্যাগ</button>
+        <button id="btn-rickshaw" class="hud-icon-btn" aria-pressed="false" title="কাদের মিয়ার রিকশায় ওঠো বা নামো (R)">রিকশা</button>
         <button id="btn-flashlight" class="hud-icon-btn" aria-pressed="false" title="ফোন টর্চ (F)">টর্চ</button>
         <button id="btn-snapshot" class="hud-icon-btn" title="DSLR ছবি তোলো (V)">ছবি</button>
         <button id="btn-mute" class="hud-icon-btn" title="সাউন্ড চালু বা বন্ধ"><span id="mute-icon">সাউন্ড</span></button>
@@ -188,6 +197,20 @@
     </div>
   </div>
 
+  <!-- LOOP TIMELINE & 6-ENDING TREE MODAL -->
+  <div id="timeline-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="লুপ টাইমলাইন ও এন্ডিং ট্রি">
+    <div class="panel-card">
+      <div class="panel-head">
+        <h2>লুপ টাইমলাইন ও ৬টি এন্ডিং ট্রি</h2>
+        <button class="modal-close" data-close="timeline-modal">বন্ধ করো</button>
+      </div>
+      <p class="panel-note">তোমার বর্তমান অগ্রগতি ও পুরান ঢাকার ৬টি ভিন্ন গন্তব্যের শাখা নিচে দেখানো হচ্ছে।</p>
+      <div id="timeline-tree" class="timeline-tree"></div>
+      <h3 class="subheading-amber">সংগৃহীত এন্ডিং ট্রফি</h3>
+      <div id="ending-trophy-grid" class="ending-trophy-grid"></div>
+    </div>
+  </div>
+
   <!-- PUZZLE MODAL -->
   <div id="puzzle-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="পাজল">
     <div class="panel-card puzzle-card">
@@ -220,23 +243,28 @@
       <p id="ending-location" class="ending-location"></p>
       <p id="ending-text"></p>
       <div id="ending-stats" class="ending-stats"></div>
-      <div class="title-actions" style="justify-content:center;">
-        <button id="btn-play-again" class="btn-primary">আবার খেলো (অন্য এন্ডিং খুঁজো)</button>
-        <button id="btn-reset-save" class="btn-ghost">নতুন করে সব রিসেট করো</button>
+      <div id="epilogue-401-box" class="epilogue-401-box hidden">
+        <strong>পোস্ট-ক্রেডিট দৃশ্য: ৪০১ নম্বর গলি</strong>
+        <p>“রাফসান... তুমি ভাবছো ভোর হয়ে গেছে? ফোনের স্ক্রিনে তাকাও। চারশো এক নম্বর গলির ঘড়িটা এখন ঠিক রাত দশটায় বাজছে।”</p>
+      </div>
+      <div class="title-actions" style="justify-content:center;margin-top:16px;">
+        <button id="btn-share-card" class="btn-primary">এন্ডিং কার্ড ডাউনলোড (JPG)</button>
+        <button id="btn-epilogue-401" class="btn-ghost hidden">পোস্ট-ক্রেডিট: ৪০১ গলি শোনো</button>
+        <button id="btn-play-again" class="btn-ghost">আবার খেলো (অন্য এন্ডিং খুঁজো)</button>
+        <button id="btn-reset-save" class="btn-ghost">সব রিসেট করো</button>
       </div>
     </div>
   </section>
 
-  <!-- MOBILE CONTROLS -->
+  <!-- MOBILE VIRTUAL THUMB-JOYSTICK + QUICK ACTION PILLS -->
   <div id="mobile-controls" class="hidden">
-    <div class="dpad">
-      <button data-move="forward" aria-label="সামনে যাও">▲</button>
-      <div class="dpad-mid">
-        <button data-move="left" aria-label="বামে যাও">◀</button>
-        <button data-move="interact" class="dpad-e" aria-label="ইন্টার‍্যাক্ট">E</button>
-        <button data-move="right" aria-label="ডানে যাও">▶</button>
-      </div>
-      <button data-move="backward" aria-label="পিছনে যাও">▼</button>
+    <div id="joy-zone" class="joy-zone" aria-label="হাঁটার জয়স্টিক">
+      <div id="joy-knob" class="joy-knob"></div>
+    </div>
+    <div class="mobile-action-cluster">
+      <button id="mob-btn-interact" type="button" class="mob-pill primary">E কথা / খোঁজো</button>
+      <button id="mob-btn-rickshaw" type="button" class="mob-pill">রিকশা</button>
+      <button id="mob-btn-torch" type="button" class="mob-pill">টর্চ</button>
     </div>
   </div>
 

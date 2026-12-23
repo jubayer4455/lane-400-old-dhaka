@@ -7,10 +7,10 @@ export function setupPuzzlesUI(getState, actions) {
 
   function openRadioPuzzle() {
     const state = getState();
-    titleEl.textContent = '📻 পাজল #১: আলী চাচার রেডিও ও মায়া ফার্মেসির তালা';
+    titleEl.textContent = 'পাজল #১: আলী চাচার রেডিও ও মায়া ফার্মেসির তালা';
     bodyEl.innerHTML = `
       <div class="radio-dial-wrap">
-        <p style="color:#cbd5e1;font-size:0.95rem;">ফ্রিকোয়েন্সি ঘোরাও: <b>৯২.৪ → ১০১.৬ → ৮৮.০</b> (৮৮.০ তে মর্স কোড শোনা যাবে!)</p>
+        <p style="color:#cbd5e1;font-size:0.95rem;">চিরকুটের ক্রমে ফ্রিকোয়েন্সি ঘোরাও: <b>৯২.৪ → ১০১.৬ → ৮৮.০</b> (শেষ স্টেশনে মর্স সিগন্যাল ডিকোড হবে)</p>
         <div class="freq-readout" id="freq-val">92.4 MHz</div>
         <input type="range" min="880" max="1080" value="924" step="2" class="radio-slider" id="radio-slider" />
         <div class="morse-box" id="morse-status">হালকা পুরোনো বাংলা গান ও বৃষ্টির স্ট্যাটিক শোনা যাচ্ছে...</div>
@@ -18,7 +18,7 @@ export function setupPuzzlesUI(getState, actions) {
         <hr style="border-color:rgba(255,255,255,0.1);margin:18px 0;" />
         <label for="pharmacy-code" style="color:#f5ae48;font-weight:600;display:block;">মায়া ফার্মেসির পেছনের দরজার ৪-অঙ্কের কোড দাও:</label>
         <div class="keypad-row">
-          <input id="pharmacy-code" class="keypad-input" maxlength="4" aria-label="ফার্মেসি কোড" placeholder="4003" />
+          <input id="pharmacy-code" class="keypad-input" maxlength="4" inputmode="numeric" autocomplete="off" aria-label="ফার্মেসি কোড" placeholder="••••" />
           <button id="btn-unlock-pharm" class="btn-next">তালা খোলো</button>
         </div>
       </div>
@@ -39,26 +39,29 @@ export function setupPuzzlesUI(getState, actions) {
       } else if (Math.abs(f - 101.6) < 0.6) {
         visited101 = true;
         status.textContent = '১০১.৬ MHz — ভাঙা কণ্ঠ: “শেষ সিগন্যাল ৮৮.০ তে!”';
-      } else if (Math.abs(f - 88.0) < 0.4) {
-        status.innerHTML = '৮৮.০ MHz — <b>মর্স কোড পাওয়া গেছে: ৪ - ০ - ০ - ৩</b> (কোড: <span style="color:#f5ae48">4003</span>)';
+      } else if (Math.abs(f - 88.0) < 0.4 && visited101) {
+        status.innerHTML = '৮৮.০ MHz — <b>মর্স সিগন্যাল ডিকোড হয়েছে: ৪ - ০ - ০ - ৩</b>';
         soundEngine.playSFX('morse');
         actions.addClue('radio_code');
         state.radioSolved = true;
+      } else if (Math.abs(f - 88.0) < 0.4 && !visited101) {
+        status.textContent = 'সিগন্যাল লক করা! আগে ১০১.৬ MHz হয়ে আসো।';
       } else {
-        status.textContent = visited92 && visited101 ? 'স্ট্যাটিক... ৮৮.০ তে নামিয়ে আনো!' : 'কেবল ঝিরঝির শব্দ...';
+        status.textContent = visited92 && visited101 ? 'স্ট্যাটিক... এবার ৮৮.০ MHz-এ নামিয়ে আনো!' : 'কেবল ঝিরঝির শব্দ...';
       }
     };
 
     slider.addEventListener('input', updateFreq);
     document.getElementById('btn-morse-play').addEventListener('click', () => {
       const f = Number(slider.value) / 10;
-      if (Math.abs(f - 88.0) < 0.4) soundEngine.playSFX('morse');
+      if (Math.abs(f - 88.0) < 0.4 && visited101) soundEngine.playSFX('morse');
       else soundEngine.playSFX('switch');
     });
 
     document.getElementById('btn-unlock-pharm').addEventListener('click', () => {
-      const val = document.getElementById('pharmacy-code').value.trim();
-      if (val === '4003' || val === '৪০০৩') {
+      const raw = document.getElementById('pharmacy-code').value.trim();
+      const normalized = raw.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+      if (normalized === '4003') {
         soundEngine.playSFX('clue');
         state.pharmacyUnlocked = true;
         actions.addItem('old_lens');
@@ -66,14 +69,14 @@ export function setupPuzzlesUI(getState, actions) {
         actions.addClue('burned_logbook');
         actions.addClue('camera_lens');
         actions.addLog('মায়া ফার্মেসি আনলক! পোড়া লগবুক, গোপন সিম ও রাফসানের ভাঙা লেন্স উদ্ধার।');
-        actions.toast('🔓 মায়া ফার্মেসি খুলে গেছে! লগবুক ও ভাঙা লেন্স পাওয়া গেছে!');
+        actions.toast('মায়া ফার্মেসি খুলে গেছে! লগবুক ও ভাঙা লেন্স পাওয়া গেছে!');
         modal.classList.add('hidden');
         actions.pushSms('Unknown (N)', 'গুড, ফার্মেসির কোডটা খুলে ফেলেছো। এবার তিনতলা বাড়ির বারান্দায় নীলার সাথে কথা বলো।');
         actions.playCharacterLine('neela', 'neela_l2_sms');
         actions.advanceLoopIfNeeded(3);
       } else {
         soundEngine.playSFX('blackout');
-        actions.toast('ভুল কোড! রেডিওর ৮৮.০ ফ্রিকোয়েন্সি চেক করো।');
+        actions.toast('ভুল কোড! রেডিওতে ৯২.৪ → ১০১.৬ → ৮৮.০ ক্রমে ঘুরিয়ে মর্স সিগন্যাল শোনো।');
       }
     });
 
@@ -82,20 +85,26 @@ export function setupPuzzlesUI(getState, actions) {
 
   function openDarkroomPuzzle() {
     const state = getState();
-    titleEl.textContent = '📸 পাজল #২: তিনতলার লাল ডার্করুম (ফিল্ম ডেভেলপ)';
+    titleEl.textContent = 'পাজল #২: তিনতলার লাল ডার্করুম (ফিল্ম ডেভেলপ)';
     const order = ['developer', 'stop', 'fixer'];
     let step = 0;
 
     bodyEl.innerHTML = `
       <p style="color:#fecaca;margin-bottom:8px;">৩ বছর আগের ফিল্ম স্ট্রিপটি ডেভেলপ করতে সঠিক ক্রমে ট্রে-তে ডোবাও:<br/>
-      <small style="color:#94a3b8">হিন্ট: প্রথমে ছবি ফুটিয়ে তোলো (Developer) → বিক্রিয়া থামাও (Stop Bath) → স্থায়ী করো (Fixer)।</small></p>
+      <small style="color:#94a3b8">হিন্ট: প্রথমে ছবি ফুটিয়ে তোলো → রাসায়নিক বিক্রিয়া থামাও → ছবি স্থায়ী করো।</small></p>
       <div class="darkroom-trays">
-        <button class="tray-btn" data-tray="fixer">৩. ফিক্সার<br/><small>(Fixer)</small></button>
-        <button class="tray-btn" data-tray="developer">১. ডেভেলপার<br/><small>(Developer)</small></button>
-        <button class="tray-btn" data-tray="stop">২. স্টপ বাথ<br/><small>(Stop Bath)</small></button>
+        <button class="tray-btn" data-tray="fixer">ফিক্সার<br/><small>(Fixer)</small></button>
+        <button class="tray-btn" data-tray="developer">ডেভেলপার<br/><small>(Developer)</small></button>
+        <button class="tray-btn" data-tray="stop">স্টপ বাথ<br/><small>(Stop Bath)</small></button>
       </div>
       <div id="darkroom-result" style="margin-top:12px;text-align:center;color:#e2e8f0;">ফিল্ম স্ট্রিপটি এখনো খালি...</div>
     `;
+
+    const evItems = [
+      { title: 'ছবি ১: জব্বার', img: './portraits/photo_1_jabbar.jpg', desc: 'জব্বার ভাই রাতে কেমিক্যাল ড্রাম গোডাউনে নামাচ্ছে।' },
+      { title: 'ছবি ২: আলী চাচা', img: './portraits/photo_2_ali.jpg', desc: 'আলী চাচা ক্যাশ-ব্যাগ না, ইমরানের চিকিৎসার রিপোর্ট নিয়ে দৌড়াচ্ছিলেন!' },
+      { title: 'ছবি ৩: সিলভার ব্রেসলেট', img: './portraits/photo_3_sohel.jpg', desc: 'মেইন সুইচ কাটার সময় লোকটার হাতে ছিল একটা সিলভার ব্রেসলেট।' },
+    ];
 
     bodyEl.querySelectorAll('.tray-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -114,18 +123,28 @@ export function setupPuzzlesUI(getState, actions) {
             actions.addClue('photo_sohel');
             actions.addClue('secret_polaroid');
             actions.addLog('ডার্করুমে ৩টি ছবি ও গোপন পোলারয়েড ৪০১ ডেভেলপ হয়েছে!');
-            document.getElementById('darkroom-result').innerHTML = `
+            const resEl = document.getElementById('darkroom-result');
+            resEl.innerHTML = `
               <p style="color:#22c55e;font-weight:700;margin-bottom:10px;">৩টি ভয়ংকর সত্য বেরিয়ে এসেছে! (ক্লু-বোর্ডে সেভ হয়েছে)</p>
               <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
-                <button type="button" style="background:none;border:none;padding:0;cursor:pointer;" onclick="window._openEv('ছবি ১: জব্বার','./portraits/photo_1_jabbar.jpg','জব্বার ভাই রাতে কেমিক্যাল ড্রাম গোডাউনে নামাচ্ছে।')"><img src="./portraits/photo_1_jabbar.jpg" alt="ডার্করুম ছবি ১: জব্বার" style="width:100%;border-radius:6px;display:block;" /></button>
-                <button type="button" style="background:none;border:none;padding:0;cursor:pointer;" onclick="window._openEv('ছবি ২: আলী চাচা','./portraits/photo_2_ali.jpg','আলী চাচা ক্যাশ-ব্যাগ না, ইমরানের চিকিৎসার রিপোর্ট নিয়ে দৌড়াচ্ছিলেন!')"><img src="./portraits/photo_2_ali.jpg" alt="ডার্করুম ছবি ২: আলী চাচা" style="width:100%;border-radius:6px;display:block;" /></button>
-                <button type="button" style="background:none;border:none;padding:0;cursor:pointer;" onclick="window._openEv('ছবি ৩: সিলভার ব্রেসলেট','./portraits/photo_3_sohel.jpg','মেইন সুইচ কাটার সময় লোকটার হাতে ছিল একটা সিলভার ব্রেসলেট।')"><img src="./portraits/photo_3_sohel.jpg" alt="ডার্করুম ছবি ৩: সিলভার ব্রেসলেট" style="width:100%;border-radius:6px;display:block;" /></button>
+                ${evItems
+                  .map(
+                    (it, idx) =>
+                      `<button type="button" class="ev-thumb-btn" data-ev-idx="${idx}" style="background:none;border:1px solid rgba(245,174,72,0.4);border-radius:6px;padding:0;cursor:pointer;overflow:hidden;"><img src="${it.img}" alt="ডার্করুম ${it.title}" style="width:100%;display:block;" /></button>`
+                  )
+                  .join('')}
               </div>
             `;
-            actions.toast('📸 ৩টি ডার্করুম ছবি + গোপন পোলারয়েড ৪০১ উদ্ধার!');
+            resEl.querySelectorAll('.ev-thumb-btn').forEach((eb) => {
+              eb.addEventListener('click', () => {
+                const item = evItems[Number(eb.dataset.evIdx)];
+                if (item) window._openEv?.(item.title, item.img, item.desc);
+              });
+            });
+            actions.toast('৩টি ডার্করুম ছবি ও গোপন পোলারয়েড ৪০১ উদ্ধার!');
             actions.advanceLoopIfNeeded(4);
           } else {
-            document.getElementById('darkroom-result').textContent = `দারুণ! ধাপ ${step}/3 সম্পন্ন। পরের ট্রে বাছাই করো...`;
+            document.getElementById('darkroom-result').textContent = `ধাপ ${step}/3 সম্পন্ন। পরের রাসায়নিক ট্রে বাছাই করো...`;
           }
         } else {
           soundEngine.playSFX('blackout');
@@ -134,7 +153,7 @@ export function setupPuzzlesUI(getState, actions) {
             b.classList.remove('done');
             b.disabled = false;
           });
-          document.getElementById('darkroom-result').textContent = 'ভুল ক্রম! ফিল্ম নষ্ট হওয়ার আগেই আবার ১ → ২ → ৩ ক্রমে চেষ্টা করো।';
+          document.getElementById('darkroom-result').textContent = 'ভুল ক্রম! আবার শুরু থেকে সঠিক রাসায়নিক ক্রমে চেষ্টা করো।';
         }
       });
     });
@@ -144,12 +163,12 @@ export function setupPuzzlesUI(getState, actions) {
 
   function openBreakerPuzzle() {
     const state = getState();
-    titleEl.textContent = '⚡ পাজল #৩: ব্রেকার সুইচ ও সিসিটিভি ডিভিআর';
+    titleEl.textContent = 'পাজল #৩: ব্রেকার সুইচ ও সিসিটিভি ডিভিআর';
     const switches = { B: false, A: false, D: false, C: false };
 
     bodyEl.innerHTML = `
       <p style="color:#cbd5e1;font-size:0.94rem;margin-bottom:8px;">
-        দেয়ালে লেখা হিন্ট: <b>“প্রথমে দোকান (B), তারপর গলি (A), শেষে ছাদ (D); কিন্তু ফার্মেসির মেইন লাইন (C) নিভানো রাখো!”</b>
+        দেয়ালে লেখা ইলেকট্রিশিয়ান নোট: <b>“চা স্টল, মূল গলি ও তিনতলার ছাদে পাওয়ার দাও; কিন্তু পোড়া ফার্মেসি গোডাউনের লাইন চালু করলেই শর্ট-সার্কিট হবে!”</b>
       </p>
       <div class="breaker-grid">
         <button class="breaker-btn" data-sw="A">সুইচ A: ৪০০ নম্বর গলি <span class="breaker-state">OFF</span></button>
@@ -165,7 +184,7 @@ export function setupPuzzlesUI(getState, actions) {
         const key = btn.dataset.sw;
         if (key === 'C') {
           soundEngine.playSFX('blackout');
-          actions.toast('শর্ট-সার্কিট! ফার্মেসির লাইন (C) চালু করা যাবে না!');
+          actions.toast('শর্ট-সার্কিট! পোড়া ফার্মেসি গোডাউনের লাইন চালু করা যাবে না!');
           Object.keys(switches).forEach((k) => (switches[k] = false));
           bodyEl.querySelectorAll('.breaker-btn').forEach((b) => {
             b.classList.remove('on');

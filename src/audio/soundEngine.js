@@ -1,4 +1,4 @@
-// Procedural Old Dhaka Web Audio Soundscape + Realistic Character Voice Playback Manager
+// Procedural Old Dhaka Web Audio Soundscape + Realistic Character Voice Playback Manager (v3.0)
 
 class SoundEngine {
   constructor() {
@@ -6,6 +6,7 @@ class SoundEngine {
     this.muted = false;
     this.masterGain = null;
     this.ambientGain = null;
+    this.rainGain = null;
     this.rainNode = null;
     this.kettleNode = null;
     this.currentVoice = null;
@@ -44,11 +45,17 @@ class SoundEngine {
 
   setMuted(flag) {
     this.muted = flag;
-    if (this.masterGain) {
+    if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(flag ? 0 : 0.85, this.ctx.currentTime, 0.08);
     }
     if (this.currentVoice) {
       this.currentVoice.muted = flag;
+    }
+  }
+
+  setRainIntensity(level = 0.5) {
+    if (this.rainGain && this.ctx) {
+      this.rainGain.gain.setTargetAtTime(Math.max(0.25, Math.min(0.95, level)), this.ctx.currentTime, 0.6);
     }
   }
 
@@ -59,7 +66,6 @@ class SoundEngine {
     let lastOut = 0;
     for (let i = 0; i < bufferSize; i++) {
       const white = Math.random() * 2 - 1;
-      // Pink-ish rain noise
       data[i] = (lastOut + 0.03 * white) / 1.03;
       lastOut = data[i];
       data[i] *= 2.8;
@@ -75,6 +81,7 @@ class SoundEngine {
 
     const rainGain = this.ctx.createGain();
     rainGain.gain.value = 0.5;
+    this.rainGain = rainGain;
 
     noise.connect(filter);
     filter.connect(rainGain);
@@ -84,7 +91,6 @@ class SoundEngine {
   }
 
   startKettleAmbience() {
-    // Soft high-mid hiss symbolizing Ali Chacha's steaming tea kettle
     const bufferSize = this.ctx.sampleRate * 2;
     const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
     const data = buffer.getChannelData(0);
@@ -114,13 +120,13 @@ class SoundEngine {
       const r = Math.random();
       if (r < 0.35) this.playRickshawBell();
       else if (r < 0.58) this.playDhakaHorn();
-    }, 9000);
+      else if (r < 0.68) this.playBusHorn();
+    }, 8500);
   }
 
   playDhakaHorn() {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
-    // Classic distant Dhaka double-beep CNG/car horn
     [0, 0.16].forEach((offset) => {
       const osc = this.ctx.createOscillator();
       const osc2 = this.ctx.createOscillator();
@@ -133,7 +139,7 @@ class SoundEngine {
       lp.type = 'lowpass';
       lp.frequency.value = 1100;
       g.gain.setValueAtTime(0.0001, now + offset);
-      g.gain.exponentialRampToValueAtTime(0.025, now + offset + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.028, now + offset + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.12);
       osc.connect(lp);
       osc2.connect(lp);
@@ -143,6 +149,74 @@ class SoundEngine {
       osc2.start(now + offset);
       osc.stop(now + offset + 0.13);
       osc2.stop(now + offset + 0.13);
+    });
+  }
+
+  playBusHorn() {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    const osc1 = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const lp = this.ctx.createBiquadFilter();
+    const g = this.ctx.createGain();
+    osc1.type = 'sawtooth';
+    osc2.type = 'sawtooth';
+    osc1.frequency.value = 185;
+    osc2.frequency.value = 233;
+    lp.type = 'lowpass';
+    lp.frequency.value = 720;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(0.04, now + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+    osc1.connect(lp);
+    osc2.connect(lp);
+    lp.connect(g);
+    g.connect(this.ambientGain);
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + 0.4);
+    osc2.stop(now + 0.4);
+  }
+
+  playPoliceSiren() {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(580, now);
+    osc.frequency.linearRampToValueAtTime(920, now + 0.55);
+    osc.frequency.linearRampToValueAtTime(580, now + 1.1);
+    osc.frequency.linearRampToValueAtTime(900, now + 1.65);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(0.032, now + 0.15);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 1.75);
+    osc.connect(g);
+    g.connect(this.ambientGain);
+    osc.start(now);
+    osc.stop(now + 1.8);
+  }
+
+  playDogBark() {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    [0, 0.24].forEach((off) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(320, now + off);
+      osc.frequency.exponentialRampToValueAtTime(140, now + off + 0.13);
+      g.gain.setValueAtTime(0.001, now + off);
+      g.gain.exponentialRampToValueAtTime(0.07, now + off + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.15);
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 650;
+      osc.connect(bp);
+      bp.connect(g);
+      g.connect(this.masterGain);
+      osc.start(now + off);
+      osc.stop(now + off + 0.16);
     });
   }
 
@@ -189,19 +263,19 @@ class SoundEngine {
     s.start(now);
   }
 
-  playRickshawBell() {
+  playRickshawBell(loud = false) {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
-    [0, 0.14].forEach((offset) => {
+    [0, 0.13].forEach((offset) => {
       const osc = this.ctx.createOscillator();
       const g = this.ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(2200 + Math.random() * 140, now + offset);
+      osc.frequency.setValueAtTime(2220 + Math.random() * 140, now + offset);
       g.gain.setValueAtTime(0.0001, now + offset);
-      g.gain.exponentialRampToValueAtTime(0.035, now + offset + 0.01);
+      g.gain.exponentialRampToValueAtTime(loud ? 0.11 : 0.038, now + offset + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.28);
       osc.connect(g);
-      g.connect(this.ambientGain);
+      g.connect(loud ? this.masterGain : this.ambientGain);
       osc.start(now + offset);
       osc.stop(now + offset + 0.3);
     });
@@ -224,7 +298,6 @@ class SoundEngine {
       osc.start(now);
       osc.stop(now + 0.38);
     } else if (type === 'clue') {
-      // Camera shutter + detective chime
       const osc = this.ctx.createOscillator();
       const g = this.ctx.createGain();
       osc.type = 'sine';
@@ -237,7 +310,6 @@ class SoundEngine {
       osc.start(now);
       osc.stop(now + 0.58);
     } else if (type === 'blackout') {
-      // Tube-light pop + deep thud
       const osc = this.ctx.createOscillator();
       const g = this.ctx.createGain();
       osc.type = 'sawtooth';
@@ -274,7 +346,6 @@ class SoundEngine {
       osc.start(now);
       osc.stop(now + 0.1);
     } else if (type === 'morse') {
-      // Morse pattern for 4-0-0-3
       const dots = [0, 0.14, 0.28, 0.42, 0.72, 1.0, 1.28, 1.6];
       dots.forEach((t, idx) => {
         const osc = this.ctx.createOscillator();
@@ -290,21 +361,21 @@ class SoundEngine {
         osc.stop(now + t + dur + 0.02);
       });
     } else if (type === 'thunder') {
-      const len = this.ctx.sampleRate * 1.4;
+      const len = this.ctx.sampleRate * 1.5;
       const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
       const d = buf.getChannelData(0);
       let last = 0;
       for (let i = 0; i < len; i++) {
         last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
-        d[i] = last * 3.5 * Math.pow(1 - i / len, 1.6);
+        d[i] = last * 3.5 * Math.pow(1 - i / len, 1.5);
       }
       const s = this.ctx.createBufferSource();
       s.buffer = buf;
       const lp = this.ctx.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.value = 260;
+      lp.frequency.value = 250;
       const g = this.ctx.createGain();
-      g.gain.value = 0.6;
+      g.gain.value = 0.62;
       s.connect(lp);
       lp.connect(g);
       g.connect(this.masterGain);
@@ -363,7 +434,6 @@ class SoundEngine {
     audio.muted = this.muted;
     audio.volume = 1.0;
 
-    // Connect real Bengali voice audio to Web Audio AnalyserNode for true syllable-synced lip-sync!
     try {
       if (this.ctx) {
         const srcNode = this.ctx.createMediaElementSource(audio);
@@ -382,7 +452,6 @@ class SoundEngine {
     this.voiceCallbacks = { onStart, onEnd };
 
     audio.addEventListener('play', () => {
-      // Auto-duck rain & ambient while character speaks
       if (this.ambientGain && this.ctx) {
         this.ambientGain.gain.setTargetAtTime(0.14, this.ctx.currentTime, 0.15);
       }
@@ -407,13 +476,10 @@ class SoundEngine {
 
   getVoiceAmplitude() {
     if (!this.currentVoice || !this.voiceAnalyser || !this.voiceData) return 0;
-    this.voiceAnalyser.getByteTimeDomainData(this.voiceData);
+    this.voiceAnalyser.getByteFrequencyData(this.voiceData);
     let sum = 0;
-    for (let i = 0; i < this.voiceData.length; i++) {
-      const v = (this.voiceData[i] - 128) / 128;
-      sum += v * v;
-    }
-    return Math.min(1, Math.sqrt(sum / this.voiceData.length) * 5.2);
+    for (let i = 2; i < 24; i++) sum += this.voiceData[i];
+    return Math.min(1, sum / (22 * 155));
   }
 }
 

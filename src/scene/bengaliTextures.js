@@ -30,9 +30,9 @@ export function createBengaliSignTexture({
   ctx.fillRect(0, 0, width, height);
 
   const grad = ctx.createLinearGradient(0, 0, 0, height);
-  grad.addColorStop(0, 'rgba(255,255,255,0.08)');
+  grad.addColorStop(0, 'rgba(255,255,255,0.1)');
   grad.addColorStop(0.55, 'rgba(0,0,0,0)');
-  grad.addColorStop(1, 'rgba(0,0,0,0.42)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.45)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
@@ -73,18 +73,17 @@ export function createBengaliSignTexture({
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 2;
+  tex.anisotropy = 4;
   return tex;
 }
 
-// Satirical Old Dhaka Rooftop Billboard (inspired by classic Dhaka city humor!)
+// Satirical Old Dhaka Rooftop Billboard
 export function createBillboardTexture({ headline, subline, fineprint, bg = '#0f3052', accent = '#facc15', wave = true }) {
   const c = makeCanvas(1024, 512);
   const ctx = c.getContext('2d');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 1024, 512);
 
-  // Graphic bars + wave decoration on right (like apartment/traffic billboard!)
   if (wave) {
     ctx.fillStyle = 'rgba(255,255,255,0.92)';
     [310, 270, 230, 180].forEach((top, i) => {
@@ -122,52 +121,157 @@ export function createBillboardTexture({ headline, subline, fineprint, bg = '#0f
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 2;
+  tex.anisotropy = 4;
   return tex;
 }
 
-// Dhaka Multi-Lane Cracked Asphalt Road Texture with dashed white lane lines!
+// High-Res Rain-Soaked Dhaka Multi-Lane Asphalt Texture (with wet puddles & crisp 4-lane markings!)
 export function createDhakaAsphaltTexture() {
-  const c = makeCanvas(512, 1024);
+  const c = makeCanvas(1024, 2048);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#373c44';
-  ctx.fillRect(0, 0, 512, 1024);
+  ctx.fillStyle = '#2c313a';
+  ctx.fillRect(0, 0, 1024, 2048);
 
-  // Subtle weathered patches & tyre wear
-  for (let i = 0; i < 480; i++) {
-    const shade = 44 + Math.floor(Math.random() * 24);
-    ctx.fillStyle = `rgba(${shade}, ${shade + 2}, ${shade + 5}, 0.26)`;
-    ctx.fillRect(Math.random() * 512, Math.random() * 1024, 10 + Math.random() * 44, 10 + Math.random() * 44);
+  // Fine asphalt aggregate & tire tracks
+  for (let i = 0; i < 1400; i++) {
+    const shade = 36 + Math.floor(Math.random() * 28);
+    ctx.fillStyle = `rgba(${shade}, ${shade + 3}, ${shade + 7}, 0.25)`;
+    ctx.fillRect(Math.random() * 1024, Math.random() * 2048, 8 + Math.random() * 48, 12 + Math.random() * 68);
   }
 
-  // Cracks in Old Dhaka road
-  ctx.strokeStyle = 'rgba(18, 20, 24, 0.55)';
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 24; i++) {
-    let x = Math.random() * 512;
-    let y = Math.random() * 1024;
+  // Dark glossy wet rain puddles along wheel ruts
+  for (let i = 0; i < 38; i++) {
+    const px = 110 + Math.random() * 804;
+    const py = Math.random() * 2048;
+    const rx = 28 + Math.random() * 65;
+    const ry = 45 + Math.random() * 120;
+    const pg = ctx.createRadialGradient(px, py, 4, px, py, Math.max(rx, ry));
+    pg.addColorStop(0, 'rgba(14, 19, 28, 0.62)');
+    pg.addColorStop(0.7, 'rgba(20, 26, 36, 0.32)');
+    pg.addColorStop(1, 'rgba(28, 34, 44, 0)');
+    ctx.fillStyle = pg;
+    ctx.beginPath();
+    ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Old Dhaka road cracks & manhole covers
+  ctx.strokeStyle = 'rgba(12, 14, 18, 0.62)';
+  ctx.lineWidth = 2.5;
+  for (let i = 0; i < 36; i++) {
+    let x = Math.random() * 1024;
+    let y = Math.random() * 2048;
     ctx.beginPath();
     ctx.moveTo(x, y);
-    for (let s = 0; s < 5; s++) {
-      x += (Math.random() - 0.5) * 32;
-      y += Math.random() * 26;
+    for (let s = 0; s < 6; s++) {
+      x += (Math.random() - 0.5) * 42;
+      y += Math.random() * 38;
       ctx.lineTo(x, y);
     }
     ctx.stroke();
   }
 
-  // Crisp dashed white lane divider lines on left & right carriageways
-  ctx.fillStyle = 'rgba(236, 240, 245, 0.85)';
-  for (let y = 24; y < 1024; y += 160) {
-    ctx.fillRect(126, y, 10, 74);
-    ctx.fillRect(376, y, 10, 74);
+  // Crisp edge yellow lines + dashed white lane dividers separating L1/L2 and R1/R2
+  ctx.fillStyle = 'rgba(234, 179, 8, 0.55)';
+  ctx.fillRect(24, 0, 8, 2048);
+  ctx.fillRect(992, 0, 8, 2048);
+
+  ctx.fillStyle = 'rgba(241, 245, 249, 0.88)';
+  for (let y = 36; y < 2048; y += 220) {
+    ctx.fillRect(250, y, 14, 110);
+    ctx.fillRect(760, y, 14, 110);
   }
 
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1, 8);
+  tex.repeat.set(1, 7);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 2;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+// Wet Puddle Specular/Roughness Map (dark pixels = mirror-wet puddles, bright pixels = rough asphalt!)
+export function createAsphaltRoughnessTexture() {
+  const c = makeCanvas(512, 1024);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#b8b8b8'; // ~0.72 base roughness
+  ctx.fillRect(0, 0, 512, 1024);
+
+  for (let i = 0; i < 42; i++) {
+    const px = 40 + Math.random() * 432;
+    const py = Math.random() * 1024;
+    const r = 30 + Math.random() * 75;
+    const g = ctx.createRadialGradient(px, py, 4, px, py, r);
+    g.addColorStop(0, '#181818'); // ~0.09 mirror-wet puddle!
+    g.addColorStop(0.65, '#3a3a3a');
+    g.addColorStop(1, 'rgba(184,184,184,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 7);
+  return tex;
+}
+
+// Soft Additive Wet Road / Sidewalk Light-Pool Decal (zero PointLight GPU cost!)
+export function createLightPoolTexture(inner = 'rgba(253, 224, 115, 0.44)', mid = 'rgba(245, 158, 11, 0.16)') {
+  const c = makeCanvas(128, 128);
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+  g.addColorStop(0, inner);
+  g.addColorStop(0.5, mid);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Striped Dhaka Shop Awning Canopy Texture
+export function createStripedAwningTexture(mainColor = '#92400e', stripeColor = '#fef3c7') {
+  const c = makeCanvas(256, 128);
+  const ctx = c.getContext('2d');
+  for (let x = 0; x < 256; x += 32) {
+    ctx.fillStyle = (x / 32) % 2 === 0 ? mainColor : stripeColor;
+    ctx.fillRect(x, 0, 32, 128);
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.fillRect(0, 108, 256, 20);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Classic Old Dhaka Wooden Carrom Board Texture
+export function createCarromBoardTexture() {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#5c3317';
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = '#eab676';
+  ctx.fillRect(18, 18, 220, 220);
+  ctx.strokeStyle = '#7f1d1d';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(36, 36, 184, 184);
+  ctx.beginPath();
+  ctx.arc(128, 128, 28, 0, Math.PI * 2);
+  ctx.stroke();
+  // 4 corner pockets
+  ctx.fillStyle = '#111418';
+  [[26, 26], [230, 26], [26, 230], [230, 230]].forEach(([px, py]) => {
+    ctx.beginPath();
+    ctx.arc(px, py, 10, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
@@ -175,7 +279,7 @@ export function createDhakaAsphaltTexture() {
 export function createSidewalkBrickTexture() {
   const c = makeCanvas(256, 256);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#332924';
+  ctx.fillStyle = '#2d241f';
   ctx.fillRect(0, 0, 256, 256);
   const tones = ['#7b3f33', '#8c5342', '#9c7863', '#6b3830', '#8f6b56'];
   for (let r = 0; r < 16; r++) {
@@ -213,13 +317,12 @@ export function createBrickTexture(tint = '#5a3629') {
   const ctx = c.getContext('2d');
   ctx.fillStyle = tint;
   ctx.fillRect(0, 0, 256, 256);
-  // Plaster seams & subtle grime
   for (let y = 0; y < 256; y += 24) {
-    ctx.fillStyle = 'rgba(0,0,0,0.14)';
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
     ctx.fillRect(0, y, 256, 2);
   }
-  for (let i = 0; i < 160; i++) {
-    ctx.fillStyle = `rgba(0,0,0,${Math.random() * 0.14})`;
+  for (let i = 0; i < 180; i++) {
+    ctx.fillStyle = `rgba(0,0,0,${Math.random() * 0.15})`;
     ctx.fillRect(Math.random() * 256, Math.random() * 256, 4, 8);
   }
   const tex = new THREE.CanvasTexture(c);
@@ -229,35 +332,34 @@ export function createBrickTexture(tint = '#5a3629') {
   return tex;
 }
 
-// Colorful Bangladeshi Rickshaw Hood Art ("সুপারহিট! বাপের রাস্তা")
+// Colorful Bangladeshi Rickshaw Hood Art
 export function createRickshawArtTexture() {
   const c = makeCanvas(256, 256);
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#b91c1c';
   ctx.fillRect(0, 0, 256, 256);
-  // Decorative floral yellow-green-teal border
   ctx.strokeStyle = '#facc15';
   ctx.lineWidth = 14;
   ctx.strokeRect(10, 10, 236, 236);
   ctx.fillStyle = '#064e3b';
-  ctx.fillRect(28, 170, 200, 62);
+  ctx.fillRect(24, 170, 208, 62);
   ctx.fillStyle = '#fde047';
   ctx.textAlign = 'center';
-  ctx.font = '700 32px "Hind Siliguri", sans-serif';
-  ctx.fillText('পুরান ঢাকা এক্সপ্রেস', 128, 212);
-  ctx.fillStyle = '#f472b6';
+  ctx.font = '700 28px "Hind Siliguri", sans-serif';
+  ctx.fillText('পুরান ঢাকা এক্সপ্রেস', 128, 210);
+  ctx.fillStyle = '#ec4899';
   ctx.beginPath();
-  ctx.arc(128, 100, 44, 0, Math.PI * 2);
+  ctx.arc(128, 98, 46, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#facc15';
+  ctx.fillStyle = '#fef08a';
   ctx.font = '700 26px "Hind Siliguri", sans-serif';
-  ctx.fillText('সুপারহিট!', 128, 108);
+  ctx.fillText('সুপারহিট!', 128, 106);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-// Bangladesh Flag Texture (dark green + centered slightly-offset red disc)
+// Bangladesh Flag Texture
 export function createBangladeshFlagTexture() {
   const c = makeCanvas(256, 160);
   const ctx = c.getContext('2d');
@@ -272,7 +374,7 @@ export function createBangladeshFlagTexture() {
   return tex;
 }
 
-// Shopfront shutter texture with colorful Dhaka street art decals
+// Shopfront shutter texture
 export function createShutterTexture(color = '#2b3948') {
   const c = makeCanvas(256, 256);
   const ctx = c.getContext('2d');
