@@ -1028,19 +1028,30 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange, onSteal
   let lightningFlash = 0;
   let stealthCooldown = 0;
 
+  let activeLookPointerId = null;
   window.addEventListener('keydown', (e) => { keys[e.code] = true; });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
   canvas.addEventListener('pointerdown', (e) => {
-    if (e.target !== canvas) return;
+    if (e.target !== canvas || activeLookPointerId !== null) return;
+    activeLookPointerId = e.pointerId;
     dragging = true;
     lastX = e.clientX;
     lastY = e.clientY;
+    canvas.setPointerCapture?.(e.pointerId);
   });
-  window.addEventListener('pointerup', () => { dragging = false; });
-  window.addEventListener('pointermove', (e) => {
-    if (!dragging || activeUI) return;
-    yaw -= (e.clientX - lastX) * 0.005;
-    pitch = Math.max(-0.52, Math.min(0.6, pitch - (e.clientY - lastY) * 0.0042));
+  const endLook = (e) => {
+    if (e.pointerId === activeLookPointerId) {
+      activeLookPointerId = null;
+      dragging = false;
+    }
+  };
+  canvas.addEventListener('pointerup', endLook);
+  canvas.addEventListener('pointercancel', endLook);
+  canvas.addEventListener('lostpointercapture', endLook);
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragging || activeUI || e.pointerId !== activeLookPointerId) return;
+    yaw -= (e.clientX - lastX) * 0.0052;
+    pitch = Math.max(-0.52, Math.min(0.6, pitch - (e.clientY - lastY) * 0.0044));
     lastX = e.clientX;
     lastY = e.clientY;
   });

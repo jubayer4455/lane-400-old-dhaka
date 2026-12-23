@@ -244,13 +244,22 @@ function playCharacterLine(charId, voiceId) {
   });
 }
 
+function closeHudDrawer() {
+  document.getElementById('hud-menu-drawer')?.classList.add('hidden');
+  document.getElementById('btn-hud-menu')?.setAttribute('aria-expanded', 'false');
+}
+
 function anyModalOpen() {
   if (!dlgBox.classList.contains('hidden')) return true;
+  if (!document.getElementById('hud-menu-drawer')?.classList.contains('hidden')) return true;
   return Array.from(document.querySelectorAll('.modal')).some((m) => !m.classList.contains('hidden'));
 }
 
 function syncUIBlock() {
-  world?.setUIBlocked(anyModalOpen() || !state.started || state.endingActive);
+  const blocked = anyModalOpen() || !state.started || state.endingActive;
+  world?.setUIBlocked(blocked);
+  mobileControls?.classList.toggle('hidden', blocked);
+  if (blocked) world?.setJoystick(0, 0);
 }
 
 function startDialogue(nodes) {
@@ -1118,7 +1127,10 @@ document.getElementById('btn-controls-toggle').addEventListener('click', () => {
   document.getElementById('controls-guide').classList.toggle('hidden');
 });
 document.getElementById('btn-title-timeline')?.addEventListener('click', openTimelineModal);
-document.getElementById('btn-timeline')?.addEventListener('click', openTimelineModal);
+document.getElementById('btn-timeline')?.addEventListener('click', () => {
+  closeHudDrawer();
+  openTimelineModal();
+});
 document.getElementById('btn-rickshaw')?.addEventListener('click', () => toggleRickshawRide(true));
 
 // Master Script Section 11 — 45-Second Playable Viral Teaser / Trailer Mode!
@@ -1221,9 +1233,29 @@ document.getElementById('btn-replay-voice').addEventListener('click', () => {
   });
 });
 
-document.getElementById('btn-phone').addEventListener('click', (e) => { lastFocusedBeforeModal = e.currentTarget; phoneUI.open(); document.querySelector('#phone-modal .phone-tab')?.focus(); syncUIBlock(); });
-document.getElementById('btn-clueboard').addEventListener('click', (e) => { lastFocusedBeforeModal = e.currentTarget; clueBoardUI.open(); document.querySelector('#clueboard-modal .modal-close')?.focus(); syncUIBlock(); });
+document.getElementById('btn-phone').addEventListener('click', (e) => {
+  closeHudDrawer();
+  lastFocusedBeforeModal = e.currentTarget;
+  phoneUI.open();
+  document.querySelector('#phone-modal .phone-tab')?.focus();
+  syncUIBlock();
+});
+document.getElementById('btn-hud-menu')?.addEventListener('click', () => {
+  const d = document.getElementById('hud-menu-drawer');
+  const isNowHidden = d.classList.toggle('hidden');
+  document.getElementById('btn-hud-menu').setAttribute('aria-expanded', String(!isNowHidden));
+  syncUIBlock();
+});
+document.getElementById('btn-drawer-close')?.addEventListener('click', () => {
+  closeHudDrawer();
+  syncUIBlock();
+});
+document.getElementById('btn-clueboard').addEventListener('click', (e) => {
+  closeHudDrawer();
+  lastFocusedBeforeModal = e.currentTarget; clueBoardUI.open(); document.querySelector('#clueboard-modal .modal-close')?.focus(); syncUIBlock();
+});
 document.getElementById('btn-inventory').addEventListener('click', (e) => {
+  closeHudDrawer();
   lastFocusedBeforeModal = e.currentTarget;
   const grid = document.getElementById('inventory-grid');
   const hasWatch = state.items.includes('pocket_watch');
@@ -1250,14 +1282,25 @@ document.getElementById('btn-mute').addEventListener('click', () => {
   document.getElementById('mute-icon').textContent = isMuted ? 'মিউট' : 'সাউন্ড';
 });
 
+const drawerZoneGrid = document.getElementById('drawer-zone-grid');
 document.querySelectorAll('#zone-bar button').forEach((btn) => {
-  btn.addEventListener('click', () => {
+  const selectZone = () => {
     document.querySelectorAll('#zone-bar button').forEach((b) => b.classList.remove('active'));
     btn.classList.add('active');
     world.teleportTo(btn.dataset.zone);
     syncRickshawUI(false);
+    closeHudDrawer();
     soundEngine.playSFX('switch');
-  });
+    syncUIBlock();
+  };
+  btn.addEventListener('click', selectZone);
+  if (drawerZoneGrid) {
+    const clone = document.createElement('button');
+    clone.type = 'button';
+    clone.textContent = btn.textContent;
+    clone.addEventListener('click', selectZone);
+    drawerZoneGrid.appendChild(clone);
+  }
 });
 
 // Smooth Virtual Thumb-Joystick + Mobile Quick Actions
@@ -1295,10 +1338,12 @@ if (joyZone && joyKnob) {
   });
   joyZone.addEventListener('pointerup', resetJoy);
   joyZone.addEventListener('pointercancel', resetJoy);
+  joyZone.addEventListener('lostpointercapture', resetJoy);
 }
 document.getElementById('mob-btn-interact')?.addEventListener('click', () => world.triggerNearest());
 document.getElementById('mob-btn-rickshaw')?.addEventListener('click', () => toggleRickshawRide(true));
 document.getElementById('mob-btn-torch')?.addEventListener('click', toggleTorch);
+document.getElementById('mob-btn-photo')?.addEventListener('click', takePhoto);
 
 document.getElementById('btn-share-card')?.addEventListener('click', () => {
   const ending = ENDINGS[state.activeEndingType] || ENDINGS.true;

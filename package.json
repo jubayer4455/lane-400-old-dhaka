@@ -1,6 +1,6 @@
 {
     "name": "lane-400-game",
-    "version": "5.0.0",
+    "version": "5.5.0",
     "description": "Lane 400: Old Dhaka — Offline 3D Time-Loop Detective Thriller",
     "scripts": {
         "test": "echo \"Error: no test specified\" && exit 1",

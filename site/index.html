@@ -49,7 +49,11 @@
     .brand { font-family: var(--font-serif); font-size: 1.18rem; color: #fff; text-decoration: none; font-weight: 700; }
     .nav-links { display: flex; gap: 18px; flex-wrap: wrap; }
     .nav-links a { color: var(--muted); text-decoration: none; font-size: 0.95rem; font-weight: 600; }
-    .nav-links a:hover { color: var(--amber); }
+    @media (hover: hover) {
+      .nav-links a:hover { color: var(--amber); }
+      .btn-primary:hover { background: #ffc061; }
+      .btn-outline:hover { border-color: var(--amber); color: var(--amber); }
+    }
 
     /* HERO */
     .hero { padding: 48px 0 42px; border-bottom: 1px solid var(--border); }
@@ -66,9 +70,7 @@
       transition: background-color 0.15s ease, border-color 0.15s ease;
     }
     .btn-primary { background: var(--amber); color: var(--amber-ink); border: 1px solid var(--amber); }
-    .btn-primary:hover { background: #ffc061; }
     .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
-    .btn-outline:hover { border-color: var(--amber); color: var(--amber); }
     .meta-note { margin-top: 14px; color: var(--muted); font-size: 0.9rem; }
     .hero-media img {
       width: 100%; display: block; border-radius: 8px; border: 1px solid var(--border);
@@ -132,8 +134,9 @@
             পুরো গেমটি সরাসরি তোমার ফোন বা পিসিতে <strong>অ্যাপ হিসেবে ইনস্টল</strong> করে খেলো।
           </p>
           <div class="cta-row">
-            <a class="btn btn-primary" href="https://github.com/jubayer4455/lane-400-old-dhaka/releases/latest/download/Lane400_OldDhaka.apk">Android APK ডাউনলোড করো</a>
-            <a class="btn btn-outline" href="https://github.com/jubayer4455/lane-400-old-dhaka">GitHub সোর্স কোড</a>
+            <a class="btn btn-primary" href="https://github.com/jubayer4455/lane-400-godot/releases/latest/download/Lane400_OldDhaka_Godot.apk">Godot 4.8 APK ডাউনলোড</a>
+            <a class="btn btn-outline" href="https://github.com/jubayer4455/lane-400-godot/releases/latest/download/Lane400_OldDhaka_Godot.exe">Windows EXE (Godot)</a>
+            <a class="btn btn-outline" href="https://github.com/jubayer4455/lane-400-old-dhaka/releases/latest/download/Lane400_OldDhaka.apk">লাইট APK (১৩.৫ MB)</a>
           </div>
           <p class="meta-note">ওয়েবসাইটে ভারী 3D গেম অটো-রান হয় না—সেরা স্পিড ও অফলাইন সেভ (localStorage)-এর জন্য সরাসরি অ্যাপ ডাউনলোড করে খেলো।</p>
         </div>
@@ -244,8 +247,8 @@
             <h2>অ্যাপ ডাউনলোড ও ইনস্টল</h2>
             <p class="sub" style="margin-bottom:14px;">ইন্টারনেট ছাড়াই ফোনে বা পিসিতে খেলতে নিচের ভার্সনটি ইনস্টল করো।</p>
             <div class="cta-row">
-              <a class="btn btn-primary" href="https://github.com/jubayer4455/lane-400-old-dhaka/releases/latest/download/Lane400_OldDhaka.apk">Android APK (v5.0) ডাউনলোড</a>
-              <a class="btn btn-outline" href="https://github.com/jubayer4455/lane-400-old-dhaka/releases">সব রিলিজ দেখো</a>
+              <a class="btn btn-primary" href="https://github.com/jubayer4455/lane-400-old-dhaka/releases/latest/download/Lane400_OldDhaka.apk">লাইট Android APK (v5.5)</a>
+              <a class="btn btn-outline" href="https://github.com/jubayer4455/lane-400-godot/releases/tag/v5.5.0">Godot 4.8 APK + EXE</a>
             </div>
           </div>
           <div class="list-box">
