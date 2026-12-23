@@ -583,6 +583,29 @@ function handleInteract(id) {
         text: 'কাবাবের ধোঁয়ার মাঝে একজন বৃদ্ধ ফিসফিস করে বলল— “ভাই, এই গলির শেষ নাই। ৪০০-র পর ৪০১ নম্বর গলিটাও নাকি ঠিক রাত দশটায় শুরু হয়...”',
       },
     ]);
+  } else if (id === 'newspaper') {
+    addClue('old_newspaper');
+    addItem('torn_newspaper');
+    addLog('চকবাজার মোড়ে ১৪ নভেম্বরের পুরোনো পত্রিকা উদ্ধার।');
+    startDialogue([
+      {
+        speaker: 'rafsan',
+        voice: 'rafsan_news_clue',
+        text: 'চৌদ্দোই নভেম্বরের পত্রিকা... প্রথম পাতার শিরোনাম: “পুরান ঢাকার গোডাউনে ভয়াবহ আগুন, একজন ফটোগ্রাফার নিখোঁজ!” ...ওটা তো আমারই নাম!',
+      },
+    ]);
+  } else if (id === 'majhi') {
+    addClue('majhi_testimony');
+    addItem('ghat_lantern');
+    state.aliTrust = Math.min(100, state.aliTrust + 8);
+    addLog('বুড়িগঙ্গা ঘাটের মাঝি সোহেলের গোপন নৌকা-চালানের সাক্ষ্য দিয়েছে!');
+    startDialogue([
+      {
+        speaker: 'ali',
+        voice: 'majhi_ghat_01',
+        text: 'ওই রাতে নৌকা ভইরা ড্রামগুলা সোহেলই আনছিলো, বাপ। বুড়িগঙ্গার পানি সবই দেখছে... আমি ভয়ে কাউরে কই নাই।',
+      },
+    ]);
   } else if (id === 'sohel') {
     openFinalConfrontation();
   }

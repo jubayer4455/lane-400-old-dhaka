@@ -17,6 +17,8 @@ export const ZONE_TARGETS = {
   pharmacy: { x: -0.6, z: -29, yaw: 0.72, pitch: 0.0 },
   control: { x: 0.5, z: -40, yaw: 0.65, pitch: -0.03 },
   climax: { x: 0, z: -48, yaw: 0.0, pitch: 0.02 },
+  chawkbazar: { x: 0.2, z: -63, yaw: 0.12, pitch: 0.0 },
+  ghat: { x: 0, z: -76, yaw: 0.0, pitch: -0.05 },
 };
 
 export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
@@ -189,10 +191,10 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
     bg: '#0c261d', border: '#10b981', titleColor: '#a7f3d0', awningColor: '#14532d',
   });
 
-  // Ground road (Lane 400: brighter wet brick road clearly visible down the entire corridor!)
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(12, 78), roadMat);
+  // Ground road EXPANDED (12m wide, 118m long: Tea Stall -> Chawkbazar -> Buriganga Ghat!)
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 118), roadMat);
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(0, 0, -26);
+  ground.position.set(0, 0, -45);
   ground.receiveShadow = true;
   scene.add(ground);
 
@@ -286,21 +288,128 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
   addBuilding(7.2, -34.5, 5.2, 12.8, 19, brickWarm);
   addBuilding(7.2, -52.0, 5.2, 11.2, 14, brickTeal);
 
-  // Dead-end warehouse wall at climax (z = -58)
-  const endWall = new THREE.Mesh(new THREE.BoxGeometry(11, 12, 1.5), brickAged);
-  endWall.position.set(0, 6, -58.5);
+  // Side arch passing from Dead-end Warehouse (now open on right!) to Chawkbazar & Buriganga Ghat
+  const endWall = new THREE.Mesh(new THREE.BoxGeometry(5.6, 12, 1.5), brickAged);
+  endWall.position.set(-2.9, 6, -58.5);
   scene.add(endWall);
 
-  // Warehouse iron door at dead-end
-  const wareDoor = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.6, 0.2), shutterRust);
-  wareDoor.position.set(0, 1.8, -57.6);
+  // Warehouse iron door at left side of dead-end, leaving clear passage on right to Chawkbazar & Ghat!
+  const wareDoor = new THREE.Mesh(new THREE.BoxGeometry(3.8, 3.6, 0.2), shutterRust);
+  wareDoor.position.set(-2.6, 1.8, -57.6);
   scene.add(wareDoor);
   addSignboard({
-    x: 0, y: 4.6, z: -57.5, w: 5.0, h: 1.25, rotY: 0,
+    x: -2.6, y: 4.6, z: -57.5, w: 4.6, h: 1.2, rotY: 0,
     opts: {
       title: 'পুরোনো কেমিক্যাল গোডাউন',
       subtitle: 'অনধিকার প্রবেশ নিষেধ • মালিকানা সংরক্ষিত',
-      bg: '#2a1212', border: '#991b1b', titleColor: '#fecaca', subColor: '#fca5a5', fontSize: 64,
+      bg: '#2a1212', border: '#991b1b', titleColor: '#fecaca', subColor: '#fca5a5', fontSize: 60,
+    },
+  });
+
+  // === ZONE 7: CHAWKBAZAR JUNCTION (z = -60 to -75) ===
+  addBuilding(-7.8, -68, 5.2, 11.0, 16, brickWarm);
+  addBuilding(7.8, -68, 5.2, 11.8, 16, brickTeal);
+
+  addSignboard({
+    x: 0, y: 5.5, z: -60.2, w: 6.4, h: 1.35, rotY: 0,
+    opts: {
+      title: 'চকবাজার মোড় → বুড়িগঙ্গা ঘাট',
+      subtitle: 'পুরান ঢাকার ঐতিহ্যবাহী বাজার • সামনে নদীর ঘাট',
+      bg: '#10241e', border: '#34d399', titleColor: '#bbf7d0', subColor: '#fde68a', glow: true, fontSize: 62,
+    },
+  });
+
+  // Parked Bengali Green-and-Yellow CNG Auto-Rickshaw at Chawkbazar!
+  const cng = new THREE.Group();
+  const cngBody = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.85, 2.3), new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.5 }));
+  cngBody.position.y = 0.72;
+  cng.add(cngBody);
+  const cngTop = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.72, 1.8), new THREE.MeshStandardMaterial({ color: '#166534', roughness: 0.55 }));
+  cngTop.position.set(0, 1.48, -0.1);
+  cng.add(cngTop);
+  const cngHead = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), new THREE.MeshBasicMaterial({ color: '#fef08a' }));
+  cngHead.position.set(0, 0.78, 1.2);
+  cng.add(cngHead);
+  cng.position.set(2.85, 0, -65.5);
+  cng.rotation.y = -0.25;
+  scene.add(cng);
+
+  // Interactive Newspaper Stand ("আজকের পত্রিকা স্টল") at Chawkbazar
+  const newsStall = new THREE.Group();
+  const newsBox = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.1, 1.1), woodMat);
+  newsBox.position.y = 0.55;
+  newsStall.add(newsBox);
+  newsStall.position.set(-2.9, 0, -66.5);
+  newsStall.rotation.y = Math.PI / 2;
+  scene.add(newsStall);
+  addSignboard({
+    x: -2.85, y: 2.35, z: -66.5, w: 3.1, h: 0.85, rotY: Math.PI / 2,
+    opts: {
+      title: 'আজকের পত্রিকা স্টল',
+      subtitle: 'পুরোনো সংখ্যা: ১৪ নভেম্বর সংরক্ষিত',
+      bg: '#1c1d24', border: '#f59e0b', titleColor: '#fde68a', subColor: '#cbd5e1', glow: true, fontSize: 58,
+    },
+  });
+  interactables.push({ id: 'newspaper', label: '১৪ নভেম্বরের পুরোনো পত্রিকা পড়ো', obj: newsStall, pos: new THREE.Vector3(-2.5, 1.2, -66.5), radius: 5.5 });
+
+  // Waypoint chevrons extending into Chawkbazar & Ghat!
+  [-56, -69, -74].forEach((az) => {
+    const chv = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.55, 3), arrowMat);
+    chv.rotation.x = -Math.PI / 2;
+    chv.rotation.z = Math.PI;
+    chv.position.set(0, 0.05, az);
+    scene.add(chv);
+  });
+
+  // === ZONE 8: BURIGANGA RIVER GHAT (z = -76 to -96) ===
+  addSignboard({
+    x: 0, y: 4.8, z: -75.8, w: 5.8, h: 1.25, rotY: 0,
+    opts: {
+      title: 'বুড়িগঙ্গা নদীর ঘাট',
+      subtitle: 'সাবধান • রাত ১১টার পর শেষ নৌকা ছাড়ে',
+      bg: '#0c2033', border: '#38bdf8', titleColor: '#bae6fd', subColor: '#fde68a', glow: true, fontSize: 66,
+    },
+  });
+
+  // Shimmering River Water Plane
+  const river = new THREE.Mesh(
+    new THREE.PlaneGeometry(36, 28),
+    new THREE.MeshStandardMaterial({ color: '#0d2b45', roughness: 0.14, metalness: 0.72, emissive: '#071929', emissiveIntensity: 0.5 })
+  );
+  river.rotation.x = -Math.PI / 2;
+  river.position.set(0, -0.18, -92);
+  scene.add(river);
+
+  // Wooden Ghat Steps
+  for (let s = 0; s < 3; s++) {
+    const step = new THREE.Mesh(new THREE.BoxGeometry(10, 0.16, 1.4), new THREE.MeshStandardMaterial({ color: '#3b332d', roughness: 0.88 }));
+    step.position.set(0, -0.05 * s, -77.5 - s * 1.15);
+    scene.add(step);
+  }
+
+  // Iconic Old Dhaka Wooden Boat ("নৌকা") with glowing amber lantern!
+  const boat = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.65, 5.2, 8), new THREE.MeshStandardMaterial({ color: '#472c1b', roughness: 0.85 }));
+  hull.rotation.z = Math.PI / 2;
+  hull.scale.set(0.45, 1, 1);
+  boat.add(hull);
+  const boatLantern = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), new THREE.MeshBasicMaterial({ color: '#ffcf66' }));
+  boatLantern.position.set(0, 0.85, 0);
+  boat.add(boatLantern);
+  const boatLight = new THREE.PointLight('#ffbd55', 14, 14, 1.5);
+  boatLight.position.set(0, 1.0, 0);
+  boat.add(boatLight);
+  boat.position.set(0, 0.05, -83.5);
+  scene.add(boat);
+  interactables.push({ id: 'majhi', label: 'ঘাটের মাঝির সাথে কথা বলো', obj: boat, pos: new THREE.Vector3(0, 1.0, -81.0), radius: 7.5 });
+
+  // Hanging vintage wall clock stuck at "১০:১৫" inside the alley
+  addSignboard({
+    x: 4.46, y: 5.2, z: -18.5, w: 1.9, h: 0.9, rotY: -Math.PI / 2,
+    opts: {
+      title: '১০:১৫',
+      subtitle: 'বন্ধ ঘড়ি',
+      bg: '#1c120d', border: '#eab308', titleColor: '#fde047', subColor: '#fca5a5', glow: true, fontSize: 82, subFontSize: 30,
     },
   });
 
@@ -795,10 +904,13 @@ export function createOldDhakaWorld(canvas, { onInteract, onHoverChange }) {
       if (keys['KeyD'] || keys['ArrowRight'] || mobileMove.right) camera.position.addScaledVector(right, speed * dt);
     }
 
-    // Clamp to walkable Lane 400 corridor
+    // Clamp to EXPANDED walkable Lane 400 -> Chawkbazar -> Buriganga Ghat!
     camera.position.x = Math.max(-2.6, Math.min(3.1, camera.position.x));
-    camera.position.z = Math.max(-52.5, Math.min(7.8, camera.position.z));
+    camera.position.z = Math.max(-80.0, Math.min(7.8, camera.position.z));
     camera.position.y = 1.72 + Math.sin(t * 2.1) * 0.015;
+    // Gentle river boat bobbing!
+    boat.position.y = 0.06 + Math.sin(t * 1.6) * 0.07;
+    boat.rotation.z = Math.sin(t * 1.1) * 0.03;
 
     // Cinematic gentle camera tilt up while a character speaks so they frame nicely ABOVE the dialogue box!
     const speakingRig = Object.values(characterRigs).find((r) => r.speaking);
