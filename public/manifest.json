@@ -1,0 +1,24 @@
+{
+  "name": "পুরান ঢাকার ৪০০ নম্বর গলি",
+  "short_name": "৪০০ নম্বর গলি",
+  "description": "পুরান ঢাকার টাইম-লুপ ডিটেকটিভ থ্রিলার 3D গেম — বাংলা ভয়েস অ্যাক্টিং ও ৪টি এন্ডিংসহ",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#07090d",
+  "theme_color": "#f5ae48",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
